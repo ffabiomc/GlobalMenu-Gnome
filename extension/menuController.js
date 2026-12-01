@@ -10,6 +10,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {DBusMenu} from './dbusMenu.js';
 import {GtkMenu} from './gtkMenu.js';
+import {AtspiMenu} from './atspiMenu.js';
 
 const unpack = v => v?.deepUnpack ? v.deepUnpack() : v;
 const label = p => String(unpack(p.label) ?? '').replace(/__|_/g, s => s === '__' ? '_' : '');
@@ -44,11 +45,12 @@ export class MenuController {
             let client = null;
             const pending = this.pending;
             const appId = Shell.WindowTracker.get_default().get_window_app(window)?.get_id();
-            for (const provider of providerOrder(appId)) {
+            for (const provider of providerOrder(appId, this.settings.get_boolean('experimental-atspi'))) {
                 if (generation !== this.generation || pending.is_cancelled()) return;
                 try {
                     client = provider === 'gtk' ? GtkMenu.forWindow(window) :
-                        await DBusMenu.forWindow(window, pending);
+                        provider === 'dbusmenu' ? await DBusMenu.forWindow(window, pending) :
+                        await AtspiMenu.forWindow(window, pending);
                 } catch (_) { /* Try next provider when unavailable. */ }
                 if (client) break;
             }
@@ -85,7 +87,7 @@ export class MenuController {
                 button.add_style_class_name('globalmenu-panel-button');
                 button.add_child(new St.Label({text: label(props), y_align: Clutter.ActorAlign.CENTER, style_class: 'globalmenu-menu-title'}));
                 button.reactive = unpack(props.enabled) !== false;
-                this.populate(button.menu, children, client, budget, 0);
+                this.populate(button.menu, children, client, budget, 0, revision);
                 Main.panel.addToStatusArea(this.uuid + '-menu-' + count, button, 2 + count, 'left');
                 count++;
             }
@@ -96,7 +98,7 @@ export class MenuController {
             }
         }
     }
-    populate(menu, children, client, budget, depth) {
+    populate(menu, children, client, budget, depth, revision) {
         if (depth >= 5) return;
         for (const raw of children) {
             if (--budget.remaining < 0) return;
@@ -111,7 +113,7 @@ export class MenuController {
             let item;
             if (nested?.length) {
                 item = new PopupMenu.PopupSubMenuMenuItem(title);
-                this.populate(item.menu, nested, client, budget, depth + 1);
+                this.populate(item.menu, nested, client, budget, depth + 1, revision);
             } else {
                 item = new PopupMenu.PopupMenuItem(title);
                 const shortcut = unpack(props.shortcut);
@@ -127,7 +129,7 @@ export class MenuController {
                 if (toggle && unpack(props['toggle-state']) === 1)
                     item.setOrnament(toggle === 'radio' ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.CHECK);
                 item.connect('activate', () => {
-                    if (client === this.client) client.activate(id).catch(() => {});
+                    if (client === this.client && revision === this.revision) client.activate(id).catch(() => {});
                 });
             }
             item.setSensitive(unpack(props.enabled) !== false);
