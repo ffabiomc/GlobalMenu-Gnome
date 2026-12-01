@@ -99,7 +99,14 @@ export class MenuController {
         // Keep GNOME's native submenu scrolling and keyboard navigation.
         menu.actor.add_style_class_name('globalmenu-popup');
         const monitor = Main.layoutManager.primaryMonitor;
-        if (monitor) menu.actor.set_style('max-height: ' + Math.max(160, Math.floor(monitor.height * 0.80)) + 'px;');
+        const parent = menu.box.get_parent();
+        if (!parent) return;
+        const scroll = new St.ScrollView({style_class: 'globalmenu-scroll', overlay_scrollbars: true});
+        scroll.set_policy(St.PolicyType.NEVER, St.PolicyType.AUTOMATIC);
+        if (monitor) scroll.set_style('max-height: ' + Math.max(160, Math.floor(monitor.height * 0.75)) + 'px;');
+        parent.remove_child(menu.box);
+        scroll.set_child(menu.box);
+        parent.add_child(scroll);
     }
     async refresh(generation, initialRoot = null) {
         const client = this.client;
@@ -120,7 +127,8 @@ export class MenuController {
                 }
             };
             if (opened) collect(opened.menu);
-            this.clearButtons();
+            this.rebuildingMenus = true;
+            try { this.clearButtons(); } finally { this.rebuildingMenus = false; }
             this.hud.setModel(root, id => {
                 if (client === this.client && generation === this.generation && revision === this.revision)
                     client.activate(id).catch(() => {});
@@ -146,6 +154,10 @@ export class MenuController {
                     const submenu = new PopupMenu.PopupSubMenuMenuItem(label(props));
                     submenu.globalMenuPath = JSON.stringify([label(props)]);
                     this.populate(submenu.menu, children, client, budget, 0, revision, [label(props)]);
+                    submenu.menu.connect('open-state-changed', (_, open) => {
+                        if (!this.rebuildingMenus && !this.restoringMenu && client === this.client && revision === this.revision)
+                            client.setSubmenuOpen?.(id, open);
+                    });
                     submenu.setSensitive(unpack(props.enabled) !== false);
                     overflow.menu.addMenuItem(submenu);
                     count++;
@@ -209,6 +221,10 @@ export class MenuController {
                 item = new PopupMenu.PopupSubMenuMenuItem(title);
                 item.globalMenuPath = JSON.stringify([...path, title]);
                 this.populate(item.menu, nested ?? [], client, budget, depth + 1, revision, [...path, title]);
+                item.menu.connect('open-state-changed', (_, open) => {
+                    if (!this.rebuildingMenus && !this.restoringMenu && client === this.client && revision === this.revision)
+                        client.setSubmenuOpen?.(id, open);
+                });
                 if (!nested?.length) {
                     const waiting = new PopupMenu.PopupMenuItem('…');
                     waiting.setSensitive(false);
