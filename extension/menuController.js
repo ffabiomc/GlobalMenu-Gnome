@@ -3,6 +3,7 @@ import Gio from 'gi://Gio';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import Shell from 'gi://Shell';
+import {Hud} from './hud.js';
 import {providerOrder} from './profiles.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
@@ -18,9 +19,11 @@ export class MenuController {
         this.buttons = [];
         this.generation = 0;
         this.revision = 0;
+        this.hud = new Hud(uuid);
     }
     clear() {
         this.generation++;
+        this.hud.setModel(null, () => {});
         this.pending?.cancel();
         this.client?.destroy();
         this.pending = this.client = null;
@@ -64,6 +67,10 @@ export class MenuController {
             const root = await client.layout();
             if (generation !== this.generation || revision !== this.revision) return;
             this.clearButtons();
+            this.hud.setModel(root, id => {
+                if (client === this.client && generation === this.generation && revision === this.revision)
+                    client.activate(id).catch(() => {});
+            });
             let count = 0;
             const budget = {remaining: 500};
             for (const raw of root[2] ?? []) {
@@ -80,7 +87,10 @@ export class MenuController {
                 count++;
             }
         } catch (_) {
-            if (generation === this.generation && revision === this.revision) this.clearButtons();
+            if (generation === this.generation && revision === this.revision) {
+                this.clearButtons();
+                this.hud.setModel(null, () => {});
+            }
         }
     }
     populate(menu, children, client, budget, depth) {
@@ -121,5 +131,5 @@ export class MenuController {
             menu.addMenuItem(item);
         }
     }
-    destroy() { this.clear(); }
+    destroy() { this.clear(); this.hud.destroy(); }
 }
