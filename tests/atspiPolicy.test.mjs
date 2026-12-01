@@ -10,3 +10,13 @@ test('reject unrelated or disabled actions',()=>{
         assert.equal(canActivate({...valid,...patch}),false);
 });
 test('state word boundaries',()=>assert.equal(hasState([0,1],32),true));
+test('reject busy, defunct, stale and submenu states', () => {
+    for (const index of [3, 6, 9, 27, 42]) {
+        const states = [valid.states[0], 0];
+        states[index >>> 5] |= 1 << (index & 31);
+        assert.equal(canActivate({...valid, states}), false, 'state ' + index);
+    }
+});
+test('ordinary checked and focused menu items remain actionable', () => {
+    assert.equal(canActivate({...valid, role:'check menu item', states:[valid.states[0] | (1<<4) | (1<<12)]}), true);
+});
