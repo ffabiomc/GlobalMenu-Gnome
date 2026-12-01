@@ -30,6 +30,8 @@ jobs:
           PY
       - name: Compile settings schema
         run: glib-compile-schemas --strict extension/schemas
+      - name: Run unit tests
+        run: node --test tests/*.test.mjs
       - name: Build ZIP
         run: |
           mkdir -p dist
