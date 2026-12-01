@@ -59,6 +59,7 @@ export class GtkMenu {
         this.commands.clear();
         this.submenuActions.clear();
         const visited = new Set();
+        const activePaths = new Set();
         let remaining = 2500;
         this.loadingLinks = false;
         const visit = (model, depth, path = '') => {
@@ -77,7 +78,8 @@ export class GtkMenu {
                     result.push(...children);
                     continue;
                 }
-                const itemPath = path + '/' + i;
+                const itemPath = path + '/' + i + ':' + JSON.stringify([unpack(attr('label')), unpack(attr('action')), unpack(attr('submenu-action')), attr('target')?.print(true)]);
+                activePaths.add(itemPath);
                 if (!this.ids.has(itemPath)) this.ids.set(itemPath, this.nextId++);
                 const id = this.ids.get(itemPath);
                 const props = {label: unpack(attr('label')) ?? ''};
@@ -120,6 +122,7 @@ export class GtkMenu {
                 this.watched.delete(model);
             }
         }
+        for (const path of this.ids.keys()) if (!activePaths.has(path)) this.ids.delete(path);
         return [0, {}, children];
     }
     setSubmenuOpen(id, open) {
