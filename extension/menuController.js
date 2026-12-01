@@ -18,7 +18,8 @@ import {AtspiMenu} from './atspiMenu.js';
 const unpack = v => v?.deepUnpack ? v.deepUnpack() : v;
 const label = p => String(unpack(p.label) ?? '').replace(/__|_/g, s => s === '__' ? '_' : '');
 export class MenuController {
-    constructor(uuid, settings) {
+    constructor(uuid, settings, appButton) {
+        this.appButton = appButton;
         this.settings = settings;
         this.uuid = uuid;
         this.buttons = [];
@@ -135,20 +136,27 @@ export class MenuController {
             });
             let count = 0;
             let overflow = null;
-            const limit = Math.max(2, Math.min(9, Math.floor((Main.layoutManager.primaryMonitor?.width ?? 1024) / 175)));
+            const width = Main.layoutManager.primaryMonitor?.width ?? 1024;
+            const appWidth = this.appButton?.visible ? this.appButton.get_preferred_width(-1)[1] : 0;
+            const available = Math.max(0, width * 0.43 - appWidth - 100);
+            let used = 0;
+            const limit = 9;
             const budget = {remaining: 2500};
             for (const raw of root[2] ?? []) {
                 const [id, props, children] = unpack(raw);
                 if (unpack(props.visible) === false || !label(props) || !children?.length) continue;
                 if (count >= 24) break;
-                if (count >= limit) {
+                const probe = new St.Label({text: label(props), style_class: 'globalmenu-menu-title'});
+                const estimated = Math.max(probe.get_preferred_width(-1)[1], label(props).length * 8) + 18;
+                probe.destroy();
+                if (overflow || count >= limit || used + estimated > available) {
                     if (!overflow) {
                         overflow = new PanelMenu.Button(0, _('More menus'), false);
                         this.buttons.push(overflow);
                         overflow.globalMenuKey = 'overflow';
                         this.constrainMenu(overflow.menu);
                         overflow.add_child(new St.Icon({icon_name: 'view-more-symbolic', style_class: 'system-status-icon'}));
-                        Main.panel.addToStatusArea(this.uuid + '-overflow', overflow, 2 + limit, 'left');
+                        Main.panel.addToStatusArea(this.uuid + '-overflow', overflow, 2 + count, 'left');
                         this.settings.bind('show-menus', overflow, 'visible', Gio.SettingsBindFlags.GET);
                     }
                     const submenu = new PopupMenu.PopupSubMenuMenuItem(label(props));
@@ -163,6 +171,7 @@ export class MenuController {
                     count++;
                     continue;
                 }
+                used += estimated;
                 const button = new PanelMenu.Button(0, label(props), false);
                 this.buttons.push(button);
                 button.globalMenuKey = label(props);
