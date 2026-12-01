@@ -10,6 +10,8 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
 
+import {MenuController} from './menuController.js';
+
 export default class GlobalMenu extends Extension {
     enable() {
         try {
@@ -39,6 +41,7 @@ export default class GlobalMenu extends Extension {
             this._label = new St.Label({text: _('Desktop'), y_align: Clutter.ActorAlign.CENTER, style_class: 'globalmenu-label'});
             this._button.add_child(this._label);
             Main.panel.addToStatusArea(this.uuid, this._button, 1, 'left');
+            this._menus = new MenuController(this.uuid);
             this._focusSignal = global.display.connect('notify::focus-window', () => this._refresh());
             this._refresh();
         } catch (error) {
@@ -61,6 +64,7 @@ export default class GlobalMenu extends Extension {
     }
     _refresh() {
         const window = global.display.focus_window;
+        this._menus?.focus(window);
         const app = window ? Shell.WindowTracker.get_default().get_window_app(window) : null;
         this._label.text = app?.get_name() ?? _('Desktop');
         this._button.menu.removeAll();
@@ -76,6 +80,8 @@ export default class GlobalMenu extends Extension {
     disable() {
         if (this._focusSignal) global.display.disconnect(this._focusSignal);
         this._focusSignal = 0;
+        this._menus?.destroy();
+        this._menus = null;
         this._button?.destroy();
         this._system?.destroy();
         this._button = this._system = this._label = null;
