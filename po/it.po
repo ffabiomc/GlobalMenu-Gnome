@@ -88,8 +88,6 @@ msgstr "Provider sperimentali"
 msgid "Accessibility menu discovery"
 msgstr "Rilevamento menu tramite accessibilità"
 
-msgid "Reserved for experimental AT-SPI support. Not yet active in the panel."
-msgstr "Riservato al supporto sperimentale AT-SPI. Non ancora attivo nel pannello."
 
 msgid "Search commands"
 msgstr "Cerca comandi"
@@ -99,3 +97,12 @@ msgstr "Cerca comandi…"
 
 msgid "No commands available"
 msgstr "Nessun comando disponibile"
+
+msgid "Command search shortcut"
+msgstr "Scorciatoia per la ricerca comandi"
+
+msgid "Experimental AT-SPI fallback for applications without native menu providers."
+msgstr "Alternativa sperimentale AT-SPI per applicazioni senza provider di menu nativi."
+
+msgid "More menus"
+msgstr "Altri menu"
