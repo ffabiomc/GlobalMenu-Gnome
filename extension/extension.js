@@ -13,6 +13,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
 
 import {MenuController} from './menuController.js';
+import {Registrar} from './registrar.js';
 
 export default class GlobalMenu extends Extension {
     enable() {
@@ -67,6 +68,8 @@ export default class GlobalMenu extends Extension {
             }
             // Do not advertise a registrar until native menu preservation is validated.
             this._registrar = null;
+            this._registrarSignal = this._settings.connect('changed::experimental-native-hide', () => this._syncRegistrar());
+            this._hideMenusSignal = this._settings.connect('changed::show-menus', () => this._syncRegistrar());
             this._settings.bind('show-system', this._system, 'visible', Gio.SettingsBindFlags.GET);
             this._settings.bind('show-app', this._button, 'visible', Gio.SettingsBindFlags.GET);
             Main.wm.addKeybinding('hud-shortcut', this._settings, Meta.KeyBindingFlags.NONE,
@@ -91,6 +94,26 @@ export default class GlobalMenu extends Extension {
             this.disable();
             throw error;
         }
+    }
+    _stopRegistrar() {
+        const registrar = this._registrar;
+        this._registrar = null;
+        registrar?.destroy();
+    }
+    _syncRegistrar() {
+        const window = global.display.focus_window;
+        const appId = window && Shell.WindowTracker.get_default().get_window_app(window)?.get_id();
+        const client = this._menus?.client;
+        if (!this._settings?.get_boolean('experimental-native-hide') ||
+            !this._settings.get_boolean('show-menus') ||
+            !/libreoffice/i.test(appId ?? '') ||
+            !client?.stableIds || client.window !== window ||
+            !client.commands?.size || !this._menus.buttons.length) {
+            this._stopRegistrar();
+            return;
+        }
+        if (!this._registrar)
+            this._registrar = new Registrar(null, () => this._stopRegistrar());
     }
     _expandPanel() {
         const panel = Main.panel;
@@ -139,7 +162,12 @@ export default class GlobalMenu extends Extension {
         const window = global.display.focus_window;
         const app = window ? Shell.WindowTracker.get_default().get_window_app(window) : null;
         this._label.text = app?.get_name() ?? _('Desktop');
-        this._menus?.focus(window);
+        this._stopRegistrar();
+        const controller = this._menus;
+        controller?.focus(window).then(() => {
+            if (this._menus === controller && global.display.focus_window === window)
+                this._syncRegistrar();
+        });
         this._button.menu.removeAll();
         this._button.menu.addAction(_('Activities'), () => Main.overview.toggle());
         if (!window) return;
@@ -180,8 +208,10 @@ export default class GlobalMenu extends Extension {
         this._shortcutRegistered = false;
         if (this._providerSignal) this._settings.disconnect(this._providerSignal);
         this._providerSignal = 0;
-        this._registrar?.destroy();
-        this._registrar = null;
+        if (this._registrarSignal) this._settings.disconnect(this._registrarSignal);
+        if (this._hideMenusSignal) this._settings.disconnect(this._hideMenusSignal);
+        this._registrarSignal = this._hideMenusSignal = 0;
+        this._stopRegistrar();
         this._menus?.destroy();
         this._menus = null;
         this._settings = null;
