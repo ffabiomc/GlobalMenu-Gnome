@@ -88,8 +88,6 @@ msgstr "Experimentella leverantörer"
 msgid "Accessibility menu discovery"
 msgstr "Menyidentifiering via hjälpmedel"
 
-msgid "Reserved for experimental AT-SPI support. Not yet active in the panel."
-msgstr "Reserverat för experimentellt AT-SPI-stöd. Ännu inte aktivt i panelen."
 
 msgid "Search commands"
 msgstr "Sök kommandon"
@@ -99,3 +97,12 @@ msgstr "Sök kommandon…"
 
 msgid "No commands available"
 msgstr "Inga kommandon tillgängliga"
+
+msgid "Command search shortcut"
+msgstr "Kortkommando för kommandosökning"
+
+msgid "Experimental AT-SPI fallback for applications without native menu providers."
+msgstr "Experimentell AT-SPI-reservlösning för program utan inbyggda menyleverantörer."
+
+msgid "More menus"
+msgstr "Fler menyer"
