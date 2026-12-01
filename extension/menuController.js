@@ -61,7 +61,9 @@ export class MenuController {
             let selectedProvider = null;
             const pending = this.pending;
             const appId = Shell.WindowTracker.get_default().get_window_app(window)?.get_id();
-            for (const provider of providerOrder(appId, this.settings.get_boolean('experimental-atspi'))) {
+            const providers = providerOrder(appId, this.settings.get_boolean('experimental-atspi'));
+            console.log(`[GlobalMenu] Discovery: ${appId ?? 'unknown'}; client type=${window.get_client_type()}; providers=${providers.join(',')}`);
+            for (const provider of providers) {
                 if (generation !== this.generation || pending.is_cancelled()) return;
                 try {
                     client = provider === 'gtk' ? await GtkMenu.forWindow(window, pending, appId) :
@@ -79,6 +81,7 @@ export class MenuController {
                         })) { selectedProvider = provider; break; }
                     }
                 } catch (error) { console.log(`[GlobalMenu] Provider failed: ${provider}: ${error.message}`); }
+                console.log(`[GlobalMenu] Provider ${provider}: no usable menu for ${appId ?? 'unknown'}`);
                 client?.destroy();
                 client = null;
                 initialRoot = null;
