@@ -47,6 +47,9 @@ export default class GlobalMenu extends Extension {
             Main.panel.addToStatusArea(this.uuid, this._button, 1, 'left');
             this._settings = this.getSettings('org.gnome.shell.extensions.globalmenu');
             this._menus = new MenuController(this.uuid, this._settings, this._button);
+            this._menus.onRefreshComplete = () => {
+                if (this._registrar) this._syncRegistrar();
+            };
             const clock = Main.panel.statusArea.dateMenu?.container;
             const center = Main.panel._centerBox;
             const right = Main.panel._rightBox;
@@ -108,6 +111,7 @@ export default class GlobalMenu extends Extension {
             !this._settings.get_boolean('show-menus') ||
             !/libreoffice/i.test(appId ?? '') ||
             !client?.stableIds || client.window !== window ||
+            !this._menus.lastRoot?.[2]?.some(item => item[2]?.length) ||
             !client.commands?.size || !this._menus.buttons.length) {
             this._stopRegistrar();
             return;
