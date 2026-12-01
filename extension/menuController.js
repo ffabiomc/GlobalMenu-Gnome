@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Gio from 'gi://Gio';
 import St from 'gi://St';
+import Clutter from 'gi://Clutter';
 import Shell from 'gi://Shell';
 import {providerOrder} from './profiles.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -71,7 +72,8 @@ export class MenuController {
                 if (count >= 24) break;
                 const button = new PanelMenu.Button(0, label(props), false);
                 this.buttons.push(button);
-                button.add_child(new St.Label({text: label(props)}));
+                button.add_style_class_name('globalmenu-panel-button');
+                button.add_child(new St.Label({text: label(props), y_align: Clutter.ActorAlign.CENTER, style_class: 'globalmenu-menu-title'}));
                 button.reactive = unpack(props.enabled) !== false;
                 this.populate(button.menu, children, client, budget, 0);
                 Main.panel.addToStatusArea(this.uuid + '-menu-' + count, button, 2 + count, 'left');
@@ -99,6 +101,15 @@ export class MenuController {
                 this.populate(item.menu, nested, client, budget, depth + 1);
             } else {
                 item = new PopupMenu.PopupMenuItem(title);
+                const shortcut = unpack(props.shortcut);
+                const first = Array.isArray(shortcut) ? unpack(shortcut[0]) : null;
+                const accelerator = unpack(props.accel);
+                const hint = Array.isArray(first) ? first.map(unpack).join('+') :
+                    typeof accelerator === 'string' ? accelerator.replace(/<([^>]+)>/g, '$1+') : '';
+                if (hint && hint.length <= 80) {
+                    item.label.x_expand = true;
+                    item.add_child(new St.Label({text: hint, style_class: 'globalmenu-shortcut', y_align: Clutter.ActorAlign.CENTER}));
+                }
                 const toggle = unpack(props['toggle-type']);
                 if (toggle && unpack(props['toggle-state']) === 1)
                     item.setOrnament(toggle === 'radio' ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.CHECK);
