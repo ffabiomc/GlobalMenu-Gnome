@@ -5,6 +5,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {DBusMenu} from './dbusMenu.js';
+import {GtkMenu} from './gtkMenu.js';
 
 const unpack = v => v?.deepUnpack ? v.deepUnpack() : v;
 const label = p => String(unpack(p.label) ?? '').replace(/__|_/g, s => s === '__' ? '_' : '');
@@ -32,7 +33,9 @@ export class MenuController {
         const generation = this.generation;
         this.pending = new Gio.Cancellable();
         try {
-            const client = await DBusMenu.forWindow(window, this.pending);
+            let client = null;
+            try { client = GtkMenu.forWindow(window); } catch (_) { /* optional GTK metadata */ }
+            if (!client) client = await DBusMenu.forWindow(window, this.pending);
             if (generation !== this.generation) { client?.destroy(); return; }
             if (!client) return;
             this.client = client;
