@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import St from 'gi://St';
 import Shell from 'gi://Shell';
+import Meta from 'gi://Meta';
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import Clutter from 'gi://Clutter';
@@ -45,6 +46,13 @@ export default class GlobalMenu extends Extension {
             this._menus = new MenuController(this.uuid, this._settings);
             this._settings.bind('show-system', this._system, 'visible', Gio.SettingsBindFlags.GET);
             this._settings.bind('show-app', this._button, 'visible', Gio.SettingsBindFlags.GET);
+            Main.wm.addKeybinding('hud-shortcut', this._settings, Meta.KeyBindingFlags.NONE,
+                Shell.ActionMode.NORMAL, () => {
+                    if (this._settings.get_boolean('show-hud'))
+                        this._menus.hud.button.menu.toggle();
+                });
+            this._shortcutRegistered = true;
+            this._providerSignal = this._settings.connect('changed::experimental-atspi', () => this._refresh());
             this._focusSignal = global.display.connect('notify::focus-window', () => this._refresh());
             this._refresh();
         } catch (error) {
@@ -83,6 +91,10 @@ export default class GlobalMenu extends Extension {
     disable() {
         if (this._focusSignal) global.display.disconnect(this._focusSignal);
         this._focusSignal = 0;
+        if (this._shortcutRegistered) Main.wm.removeKeybinding('hud-shortcut');
+        this._shortcutRegistered = false;
+        if (this._providerSignal) this._settings.disconnect(this._providerSignal);
+        this._providerSignal = 0;
         this._menus?.destroy();
         this._menus = null;
         this._settings = null;
