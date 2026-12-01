@@ -2,7 +2,9 @@
 export function providerOrder(appId, accessibility = false) {
     const id = String(appId ?? '').toLowerCase().replace(/\.desktop$/, '');
     const legacyFirst = /^(org\.kde\.|libreoffice(?:-|$)|org\.libreoffice\.)/.test(id);
-    const order = legacyFirst ? ['dbusmenu', 'gtk'] : ['gtk', 'dbusmenu'];
+    // LibreOffice exports GTK menus directly, including on Wayland.
+    const libreOffice = /^(libreoffice(?:-|$)|org\.libreoffice\.)/.test(id);
+    const order = legacyFirst && !libreOffice ? ['dbusmenu', 'gtk'] : ['gtk', 'dbusmenu'];
     if (accessibility) order.push('atspi');
     return order;
 }
