@@ -1,0 +1,101 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "System menu"
+msgstr "システムメニュー"
+
+msgid "About this computer"
+msgstr "このコンピューターについて"
+
+msgid "Settings"
+msgstr "設定"
+
+msgid "Software"
+msgstr "ソフトウェア"
+
+msgid "Lock screen"
+msgstr "画面をロック"
+
+msgid "Suspend"
+msgstr "サスペンド"
+
+msgid "Restart…"
+msgstr "再起動…"
+
+msgid "Power off…"
+msgstr "電源を切る…"
+
+msgid "Log out…"
+msgstr "ログアウト…"
+
+msgid "Application menu"
+msgstr "アプリケーションメニュー"
+
+msgid "Desktop"
+msgstr "デスクトップ"
+
+msgid "Application unavailable"
+msgstr "アプリケーションを利用できません"
+
+msgid "Unable to open application"
+msgstr "アプリケーションを開けませんでした"
+
+msgid "Activities"
+msgstr "アクティビティ"
+
+msgid "New window"
+msgstr "新しいウィンドウ"
+
+msgid "Minimize window"
+msgstr "ウィンドウを最小化"
+
+msgid "Close window"
+msgstr "ウィンドウを閉じる"
+
+msgid "Appearance"
+msgstr "外観"
+
+msgid "Panel visibility"
+msgstr "パネルの表示"
+
+msgid "Show distribution logo and system menu"
+msgstr "ディストリビューションのロゴとシステムメニューを表示"
+
+msgid "Show active application name"
+msgstr "アクティブなアプリケーション名を表示"
+
+msgid "Show command search"
+msgstr "コマンド検索を表示"
+
+msgid "Show application menus"
+msgstr "アプリケーションメニューを表示"
+
+msgid "Restore default settings"
+msgstr "既定の設定に戻す"
+
+msgid "Reset"
+msgstr "リセット"
+
+msgid "Compatibility"
+msgstr "互換性"
+
+msgid "Experimental providers"
+msgstr "実験的なプロバイダー"
+
+msgid "Accessibility menu discovery"
+msgstr "アクセシビリティによるメニュー検出"
+
+msgid "Reserved for experimental AT-SPI support. Not yet active in the panel."
+msgstr "実験的な AT-SPI 対応用です。パネルではまだ有効ではありません。"
+
+msgid "Search commands"
+msgstr "コマンドを検索"
+
+msgid "Search commands…"
+msgstr "コマンドを検索…"
+
+msgid "No commands available"
+msgstr "利用可能なコマンドがありません"
