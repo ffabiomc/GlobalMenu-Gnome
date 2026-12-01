@@ -1,0 +1,3 @@
+# Distribution branding
+
+The leftmost system menu must display the current Linux distribution's logo, not an Apple logo or a fixed Fedora/GNOME logo. Detect the host using GLib.get_os_info('LOGO') and ID (os-release). Resolve the declared logo through the current icon theme, then try distribution-specific themed names, then a generic system icon. Never download logos at runtime. Preserve theme sizing and accessibility; update on icon-theme changes where supported. Test Fedora, Ubuntu, Debian, Arch, openSUSE and unknown distributions. Clicking the logo opens the system menu. Runtime implementation and validation remain pending.
