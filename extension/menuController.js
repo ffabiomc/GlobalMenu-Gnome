@@ -90,16 +90,16 @@ export class MenuController {
             }
             console.log(`[GlobalMenu] Selected provider: ${selectedProvider}`);
             this.client = client;
-            client.watch(() => this.scheduleRefresh(generation));
+            client.watch(() => this.scheduleRefresh(generation, client.stableIds ? 16 : 100));
             await this.refresh(generation, initialRoot);
         } catch (_) {
             console.debug('[GlobalMenu] Menu discovery failed');
             // Missing registrar or unsupported application: keep window controls.
         }
     }
-    scheduleRefresh(generation) {
+    scheduleRefresh(generation, delay = 100) {
         if (generation !== this.generation || this.refreshSource) return;
-        this.refreshSource = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 100, () => {
+        this.refreshSource = GLib.timeout_add(GLib.PRIORITY_DEFAULT, delay, () => {
             this.refreshSource = 0;
             this.refresh(generation);
             return GLib.SOURCE_REMOVE;
@@ -252,6 +252,9 @@ export class MenuController {
         } catch (error) {
             if (generation === this.generation && request === this.refreshRequest) {
                 console.debug('[GlobalMenu] Menu refresh failed: ' + error.message);
+                this.signature = null;
+                this.topSignature = null;
+                this.lastRoot = null;
                 this.clearButtons();
                 this.hud.setModel(null, () => {});
             }
