@@ -16,6 +16,8 @@ export class GtkMenu {
     constructor(name, path, window, base = null) {
         this.window = window;
         this.nextId = 1;
+        this.stableIds = true;
+        this.ids = new Map();
         this.model = Gio.DBusMenuModel.get(Gio.DBus.session, name, path);
         this.groups = new Map();
         for (const [prefix, path] of [
@@ -59,7 +61,7 @@ export class GtkMenu {
         const visited = new Set();
         let remaining = 2500;
         this.loadingLinks = false;
-        const visit = (model, depth) => {
+        const visit = (model, depth, path = '') => {
             if (depth > 16) return [];
             if (model.get_n_items() === 0) this.loadingLinks = true;
             visited.add(model);
@@ -70,12 +72,14 @@ export class GtkMenu {
                 const attr = key => model.get_item_attribute_value(i, key, null);
                 const section = model.get_item_link(i, 'section');
                 if (section) {
-                    const children = visit(section, depth + 1);
+                    const children = visit(section, depth + 1, path + '/' + i + 's');
                     if (children.length && result.length) result.push([this.nextId++, {type: 'separator'}, []]);
                     result.push(...children);
                     continue;
                 }
-                const id = this.nextId++;
+                const itemPath = path + '/' + i;
+                if (!this.ids.has(itemPath)) this.ids.set(itemPath, this.nextId++);
+                const id = this.ids.get(itemPath);
                 const props = {label: unpack(attr('label')) ?? ''};
                 const submenu = model.get_item_link(i, 'submenu');
                 const action = unpack(attr('action'));
@@ -105,7 +109,7 @@ export class GtkMenu {
                         props['toggle-state'] = state.get_boolean() ? 1 : 0;
                     }
                 } else if (!submenu) props.enabled = false;
-                result.push([id, props, submenu ? visit(submenu, depth + 1) : []]);
+                result.push([id, props, submenu ? visit(submenu, depth + 1, itemPath) : []]);
             }
             return result;
         };
@@ -169,6 +173,7 @@ export class GtkMenu {
         this.watched.clear();
         this.window = null;
         this.commands.clear();
+        this.ids.clear();
         this.groups.clear();
         this.model = null;
     }
