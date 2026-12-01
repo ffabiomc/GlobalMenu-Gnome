@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
+import {hasState} from './atspiPolicy.js';
 
 function call(bus, name, path, iface, method, args, cancel) {
     return new Promise((resolve, reject) => bus.call(name, path, iface, method,
@@ -70,7 +71,7 @@ export class AtspiMenu {
     query(ref, iface, method, args = null) {
         return call(this.bus, ref[0], ref[1], 'org.a11y.atspi.' + iface, method, args, this.cancel);
     }
-    async layout() {
+    async discoverBars() {
         // Discovery only: do not expose or invoke accessibility actions until
         // focused-window identity and action semantics are validated.
         if (global.display.focus_window !== this.window) return [];
@@ -87,6 +88,48 @@ export class AtspiMenu {
                 if (child[0] === this.root[0]) queue.push([child, depth + 1]);
         }
         return global.display.focus_window === this.window ? bars : [];
+    }
+    async layout() {
+        const bars = await this.discoverBars();
+        let budget = 100;
+        let id = 0;
+        const deadline = GLib.get_monotonic_time() + 2000000;
+        const visit = async (ref, depth) => {
+            if (depth > 5 || --budget < 0 || this.closed ||
+                global.display.focus_window !== this.window ||
+                GLib.get_monotonic_time() > deadline ||
+                ref[0] !== this.root[0]) return null;
+            const [role] = await this.query(ref, 'Accessible', 'GetRoleName');
+            if (role === 'separator') return [++id, {type: 'separator'}, []];
+            if (!['menu', 'menu item', 'check menu item', 'radio menu item'].includes(role)) return null;
+            const [name] = await call(this.bus, ref[0], ref[1],
+                'org.freedesktop.DBus.Properties', 'Get',
+                new GLib.Variant('(ss)', ['org.a11y.atspi.Accessible', 'Name']), this.cancel);
+            const [states] = await this.query(ref, 'Accessible', 'GetState');
+            const props = {label: String(name?.deepUnpack ? name.deepUnpack() : name), enabled: false};
+            if (role === 'check menu item' || role === 'radio menu item') {
+                props['toggle-type'] = role === 'radio menu item' ? 'radio' : 'checkmark';
+                props['toggle-state'] = hasState(states, 4) ? 1 : 0;
+            }
+            const children = [];
+            if (role === 'menu') {
+                const [refs] = await this.query(ref, 'Accessible', 'GetChildren');
+                for (const child of refs.slice(0, 32)) {
+                    const node = await visit(child, depth + 1);
+                    if (node) children.push(node);
+                }
+            }
+            return [++id, props, children];
+        };
+        const children = [];
+        for (const bar of bars) {
+            const [refs] = await this.query(bar, 'Accessible', 'GetChildren');
+            for (const ref of refs.slice(0, 24)) {
+                const node = await visit(ref, 0);
+                if (node) children.push(node);
+            }
+        }
+        return [0, {}, global.display.focus_window === this.window ? children : []];
     }
     destroy() {
         if (this.closed) return;
