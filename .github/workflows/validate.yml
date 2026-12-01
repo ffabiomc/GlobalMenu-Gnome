@@ -28,6 +28,8 @@ jobs:
           assert '51' in m['shell-version']
           assert Path('extension/extension.js').is_file()
           PY
+      - name: Compile settings schema
+        run: glib-compile-schemas --strict extension/schemas
       - name: Build ZIP
         run: |
           mkdir -p dist
