@@ -65,17 +65,17 @@ export class MenuController {
                             return unpack(props.visible) !== false && label(props) && children?.length;
                         })) { selectedProvider = provider; break; }
                     }
-                } catch (_) { /* Try next provider when unavailable. */ }
+                } catch (_) { console.log(`[GlobalMenu] Provider failed: ${provider}`); }
                 client?.destroy();
                 client = null;
                 initialRoot = null;
             }
             if (generation !== this.generation) { client?.destroy(); return; }
             if (!client) {
-                console.debug('[GlobalMenu] No compatible menu provider');
+                console.log('[GlobalMenu] No compatible menu provider');
                 return;
             }
-            console.debug(`[GlobalMenu] Selected provider: ${selectedProvider}`);
+            console.log(`[GlobalMenu] Selected provider: ${selectedProvider}`);
             this.client = client;
             client.watch(() => this.refresh(generation));
             await this.refresh(generation, initialRoot);
