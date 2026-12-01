@@ -42,7 +42,7 @@ export class GtkMenu {
         for (let i = 0; i < 15; i++) {
             if (cancel.is_cancelled()) return [0, {}, []];
             const root = await this.layout();
-            if (root[2].some(item => item[2]?.length)) return root;
+            if (root[2].some(item => item[2]?.length) && !this.loadingLinks) return root;
             await new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, 100, () => {
                 resolve(); return GLib.SOURCE_REMOVE;
             }));
@@ -53,9 +53,11 @@ export class GtkMenu {
         if (this.closed) return [0, {}, []];
         this.commands.clear();
         const visited = new Set();
-        let remaining = 500;
+        let remaining = 2500;
+        this.loadingLinks = false;
         const visit = (model, depth) => {
-            if (depth > 5) return [];
+            if (depth > 16) return [];
+            if (model.get_n_items() === 0) this.loadingLinks = true;
             visited.add(model);
             if (!this.watched.has(model))
                 this.watched.set(model, model.connect('items-changed', () => this.callback?.()));
@@ -74,7 +76,11 @@ export class GtkMenu {
                 const submenu = model.get_item_link(i, 'submenu');
                 const action = unpack(attr('action'));
                 const target = attr('target');
-                if (action) {
+                const accel = unpack(attr('accel'));
+                if (typeof accel === 'string') props.accel = accel;
+                if (submenu) {
+                    props.submenu = true;
+                } else if (action) {
                     const dot = action.indexOf('.');
                     const group = this.groups.get(action.slice(0, dot));
                     const key = action.slice(dot + 1);
