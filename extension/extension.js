@@ -11,7 +11,6 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
 
-import {Registrar} from './registrar.js';
 import {MenuController} from './menuController.js';
 
 export default class GlobalMenu extends Extension {
@@ -45,7 +44,8 @@ export default class GlobalMenu extends Extension {
             Main.panel.addToStatusArea(this.uuid, this._button, 1, 'left');
             this._settings = this.getSettings('org.gnome.shell.extensions.globalmenu');
             this._menus = new MenuController(this.uuid, this._settings);
-            this._registrar = new Registrar(() => this._menus?.focus(global.display.focus_window));
+            // Do not advertise a registrar until native menu preservation is validated.
+            this._registrar = null;
             this._settings.bind('show-system', this._system, 'visible', Gio.SettingsBindFlags.GET);
             this._settings.bind('show-app', this._button, 'visible', Gio.SettingsBindFlags.GET);
             Main.wm.addKeybinding('hud-shortcut', this._settings, Meta.KeyBindingFlags.NONE,
