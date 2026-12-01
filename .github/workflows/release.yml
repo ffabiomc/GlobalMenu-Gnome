@@ -26,7 +26,7 @@ jobs:
           done
           node --test tests/*.test.mjs
           mkdir -p dist /tmp/rpmbuild/{SOURCES,SPECS,BUILD,BUILDROOT,RPMS,SRPMS}
-          tar --transform="s,^,globalmenu-gnome-$version/," -czf "/tmp/rpmbuild/SOURCES/globalmenu-gnome-$version.tar.gz" extension po
+          tar --transform="s,^,globalmenu-gnome-$version/," -czf "/tmp/rpmbuild/SOURCES/globalmenu-gnome-$version.tar.gz" extension po LICENSE
           rpmbuild -bb --define "_topdir /tmp/rpmbuild" packaging/globalmenu-gnome.spec
           cp /tmp/rpmbuild/RPMS/noarch/*.rpm dist/
           glib-compile-schemas --strict extension/schemas
@@ -35,6 +35,7 @@ jobs:
             mkdir -p "extension/locale/$lang/LC_MESSAGES"
             msgfmt --check -o "extension/locale/$lang/LC_MESSAGES/globalmenu@ffabiomc.github.io.mo" "$file"
           done
+          cp LICENSE extension/LICENSE
           (cd extension && zip -r "../dist/globalmenu-gnome-$version.zip" .)
           (cd dist && sha256sum *.rpm *.zip > SHA256SUMS)
       - uses: actions/upload-artifact@v4
