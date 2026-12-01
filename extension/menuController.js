@@ -289,6 +289,12 @@ export class MenuController {
             }
             for (let i = existing.length - 1; i >= prefix; i--) existing[i].destroy();
             this.populate(menu, desired.slice(prefix), client, {remaining: 2500}, depth, this.revision);
+            if (!desired.length) {
+                const waiting = new PopupMenu.PopupMenuItem('…');
+                waiting.globalWaiting = true;
+                waiting.setSensitive(false);
+                menu.addMenuItem(waiting);
+            }
             if (adjustment) adjustment.value = Math.min(value, Math.max(0, adjustment.upper - adjustment.page_size));
             // Update retained items as well, without recreating their actors.
             this.reconcileGtk(menu, children, client, depth, true);
@@ -348,7 +354,7 @@ export class MenuController {
                     waiting.setSensitive(false);
                     item.menu.addMenuItem(waiting);
                     item.menu.connect('open-state-changed', (_, open) => {
-                        if (open && !this.restoringMenu && client === this.client) this.scheduleRefresh(this.generation);
+                        if (open && !this.restoringMenu && client === this.client && item.menu._getMenuItems().every(child => child.globalWaiting)) this.scheduleRefresh(this.generation);
                     });
                 }
             } else {
