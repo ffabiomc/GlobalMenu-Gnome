@@ -29,6 +29,7 @@ export class GtkMenu {
         this.commands = new Map();
         this.submenuActions = new Map();
         this.openActions = new Map();
+        this.reportedSubmenus = new Set();
         this.callback = null;
         this.closed = false;
         this.watched = new Map();
@@ -119,11 +120,25 @@ export class GtkMenu {
     }
     setSubmenuOpen(id, open) {
         const entry = this.submenuActions.get(id);
-        if (this.closed || !entry || (open && global.display.focus_window !== this.window)) return;
+        if (this.closed || (open && global.display.focus_window !== this.window)) return;
+        if (!entry) {
+            if (open && !this.reportedSubmenus.has('missing')) {
+                this.reportedSubmenus.add('missing');
+                console.log('[GlobalMenu] GTK submenu has no supported submenu-action attribute');
+            }
+            return;
+        }
         const {group, key, name} = entry;
-        if (!group.has_action(key) || !group.get_action_enabled(key)) return;
+        if (!group.has_action(key) || !group.get_action_enabled(key)) {
+            if (open) console.log('[GlobalMenu] GTK submenu action unavailable');
+            return;
+        }
         const state = group.get_action_state(key);
-        if (state?.get_type_string() !== 'b') return;
+        if (state?.get_type_string() !== 'b') {
+            if (open) console.log('[GlobalMenu] GTK submenu action has unsupported state type');
+            return;
+        }
+        if (open) console.log('[GlobalMenu] GTK submenu boolean state requested');
         if (open) this.openActions.set(name, entry);
         else this.openActions.delete(name);
         if (state.get_boolean() !== open)
