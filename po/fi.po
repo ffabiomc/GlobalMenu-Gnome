@@ -88,8 +88,6 @@ msgstr "Kokeelliset tarjoajat"
 msgid "Accessibility menu discovery"
 msgstr "Valikkojen tunnistus esteettömyyden avulla"
 
-msgid "Reserved for experimental AT-SPI support. Not yet active in the panel."
-msgstr "Varattu kokeelliselle AT-SPI-tuelle. Ei vielä käytössä paneelissa."
 
 msgid "Search commands"
 msgstr "Hae komentoja"
@@ -99,3 +97,12 @@ msgstr "Hae komentoja…"
 
 msgid "No commands available"
 msgstr "Ei komentoja saatavilla"
+
+msgid "Command search shortcut"
+msgstr "Komentohaun pikanäppäin"
+
+msgid "Experimental AT-SPI fallback for applications without native menu providers."
+msgstr "Kokeellinen AT-SPI-vararatkaisu sovelluksille ilman natiiveja valikkotarjoajia."
+
+msgid "More menus"
+msgstr "Lisää valikkoja"
