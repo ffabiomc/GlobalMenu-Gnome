@@ -88,8 +88,6 @@ msgstr "Πειραματικοί πάροχοι"
 msgid "Accessibility menu discovery"
 msgstr "Εντοπισμός μενού μέσω προσβασιμότητας"
 
-msgid "Reserved for experimental AT-SPI support. Not yet active in the panel."
-msgstr "Προορίζεται για πειραματική υποστήριξη AT-SPI. Δεν είναι ακόμη ενεργό στον πίνακα."
 
 msgid "Search commands"
 msgstr "Αναζήτηση εντολών"
@@ -99,3 +97,12 @@ msgstr "Αναζήτηση εντολών…"
 
 msgid "No commands available"
 msgstr "Δεν υπάρχουν διαθέσιμες εντολές"
+
+msgid "Command search shortcut"
+msgstr "Συντόμευση αναζήτησης εντολών"
+
+msgid "Experimental AT-SPI fallback for applications without native menu providers."
+msgstr "Πειραματική εναλλακτική AT-SPI για εφαρμογές χωρίς εγγενείς παρόχους μενού."
+
+msgid "More menus"
+msgstr "Περισσότερα μενού"
