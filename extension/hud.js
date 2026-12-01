@@ -37,7 +37,7 @@ export class Hud {
                 if (!label || unpack(props.type) === 'separator') continue;
                 const path = [...parents, label];
                 if (children?.length) visit(children, path, depth + 1);
-                else this.commands.push({id, path:path.join(' › '), activate});
+                else if (!unpack(props.submenu)) this.commands.push({id, path:path.join(' › '), activate});
             }
         };
         visit(root?.[2], [], 0);
