@@ -90,7 +90,7 @@ export class MenuController {
             }
             console.log(`[GlobalMenu] Selected provider: ${selectedProvider}`);
             this.client = client;
-            client.watch(() => this.scheduleRefresh(generation, client.stableIds ? 16 : 100));
+            client.watch(() => this.scheduleRefresh(generation, client.stableIds ? 0 : 100));
             await this.refresh(generation, initialRoot);
         } catch (_) {
             console.debug('[GlobalMenu] Menu discovery failed');
@@ -104,11 +104,14 @@ export class MenuController {
     }
     scheduleRefresh(generation, delay = 100) {
         if (generation !== this.generation || this.refreshSource) return;
-        this.refreshSource = GLib.timeout_add(GLib.PRIORITY_DEFAULT, delay, () => {
+        const refresh = () => {
             this.refreshSource = 0;
             this.refresh(generation);
             return GLib.SOURCE_REMOVE;
-        });
+        };
+        this.refreshSource = delay === 0
+            ? GLib.idle_add(GLib.PRIORITY_DEFAULT, refresh)
+            : GLib.timeout_add(GLib.PRIORITY_DEFAULT, delay, refresh);
     }
     refreshGtkState(client, revision) {
         if (!client.stableIds || client !== this.client || revision !== this.revision) return;
