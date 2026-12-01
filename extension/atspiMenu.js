@@ -33,9 +33,16 @@ export class AtspiMenu {
         try {
             const [apps] = await client.query(['org.a11y.atspi.Registry', '/org/a11y/atspi/accessible/root'], 'Accessible', 'GetChildren');
             for (const ref of apps.slice(0, 64)) {
-                const [ownerPid] = await call(bus, 'org.freedesktop.DBus', '/org/freedesktop/DBus',
-                    'org.freedesktop.DBus', 'GetConnectionUnixProcessID',
-                    new GLib.Variant('(s)', [ref[0]]), cancel);
+                if (client.cancel.is_cancelled() || cancel.is_cancelled()) break;
+                let ownerPid;
+                try {
+                    [ownerPid] = await call(bus, 'org.freedesktop.DBus', '/org/freedesktop/DBus',
+                        'org.freedesktop.DBus', 'GetConnectionUnixProcessID',
+                        new GLib.Variant('(s)', [ref[0]]), client.cancel);
+                } catch (_) {
+                    if (client.cancel.is_cancelled()) break;
+                    continue;
+                }
                 if (ownerPid === pid) {
                     client.root = ref;
                     const [windows] = await client.query(ref, 'Accessible', 'GetChildren');
@@ -50,7 +57,7 @@ export class AtspiMenu {
                         if (!(states[0] & 2)) continue;
                         const [name] = await call(bus, child[0], child[1],
                             'org.freedesktop.DBus.Properties', 'Get',
-                            new GLib.Variant('(ss)', ['org.a11y.atspi.Accessible', 'Name']), cancel);
+                            new GLib.Variant('(ss)', ['org.a11y.atspi.Accessible', 'Name']), client.cancel);
                         const title = name?.deepUnpack ? name.deepUnpack() : name;
                         if (title && title === window.get_title()) matches.push(child);
                     }
