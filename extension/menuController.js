@@ -31,6 +31,7 @@ export class MenuController {
     clear() {
         this.generation++;
         this.signature = null;
+        this.topSignature = null;
         if (this.refreshSource) { GLib.source_remove(this.refreshSource); this.refreshSource = 0; }
         this.hud.setModel(null, () => {});
         this.pending?.cancel();
@@ -109,6 +110,7 @@ export class MenuController {
         parent.remove_child(menu.box);
         scroll.set_child(menu.box);
         parent.add_child(scroll);
+        menu.globalScroll = scroll;
     }
     async refresh(generation, initialRoot = null) {
         const client = this.client;
@@ -119,6 +121,19 @@ export class MenuController {
             if (generation !== this.generation || client !== this.client) return;
             const signature = JSON.stringify(root[2], (key, value) => Array.isArray(value) && value.length === 3 && typeof value[0] === 'number' && typeof value[1] === 'object' ? [0, value[1], value[2]] : value);
             if (client.stableIds && signature === this.signature) return;
+            const topSignature = JSON.stringify((root[2] ?? []).map(raw => {
+                const [id, props, children] = unpack(raw);
+                return [id, label(props), unpack(props.visible), unpack(props.enabled), !!children?.length];
+            }));
+            if (client.stableIds && this.topSignature === topSignature && this.buttons.length) {
+                this.signature = signature;
+                this.updateGtkMenus(root, client);
+                this.hud.setModel(root, id => {
+                    if (client === this.client && generation === this.generation) client.activate(id).catch(() => {});
+                });
+                return;
+            }
+            this.topSignature = topSignature;
             this.signature = signature;
             this.revision = revision;
             const opened = this.buttons.find(button => button.menu.isOpen);
@@ -166,6 +181,7 @@ export class MenuController {
                     }
                     const submenu = new PopupMenu.PopupSubMenuMenuItem(label(props));
                     submenu.globalMenuPath = JSON.stringify([label(props)]);
+                    submenu.globalId = id;
                     this.populate(submenu.menu, children, client, budget, 0, revision, [label(props)]);
                     submenu.menu.connect('open-state-changed', (_, open) => {
                         if (!this.rebuildingMenus && !this.restoringMenu && client === this.client && revision === this.revision)
@@ -180,6 +196,7 @@ export class MenuController {
                 const button = new PanelMenu.Button(0, label(props), false);
                 this.buttons.push(button);
                 button.globalMenuKey = label(props);
+                button.globalId = id;
                 this.constrainMenu(button.menu);
                 this.settings.bind('show-menus', button, 'visible', Gio.SettingsBindFlags.GET);
                 button.add_style_class_name('globalmenu-panel-button');
@@ -218,6 +235,53 @@ export class MenuController {
             }
         }
     }
+    updateGtkMenus(root, client) {
+        const roots = new Map((root[2] ?? []).map(raw => {
+            const [id, props, children] = unpack(raw);
+            return [id, children ?? []];
+        }));
+        this.rebuildingMenus = true;
+        try {
+            for (const button of this.buttons) {
+                if (button.globalMenuKey === 'overflow') {
+                    for (const item of button.menu._getMenuItems())
+                        if (roots.has(item.globalId)) this.reconcileGtk(item.menu, roots.get(item.globalId), client, 0);
+                } else if (roots.has(button.globalId)) {
+                    this.reconcileGtk(button.menu, roots.get(button.globalId), client, 0);
+                }
+            }
+        } finally { this.rebuildingMenus = false; }
+    }
+    reconcileGtk(menu, children, client, depth) {
+        if (depth >= 12) return;
+        const desired = children.map(unpack).filter(([, p]) => unpack(p.visible) !== false && (unpack(p.type) === 'separator' || label(p)));
+        const existing = menu._getMenuItems();
+        const same = existing.length === desired.length && desired.every(([id, p, nested], i) => {
+            const item = existing[i];
+            if (unpack(p.type) === 'separator') return item.globalSeparator;
+            return item.globalId === id && item.label?.text === label(p) && !!item.menu === (!!nested?.length || unpack(p.submenu) === true);
+        });
+        if (!same) {
+            const adjustment = menu.globalScroll?.vadjustment;
+            const value = adjustment?.value ?? 0;
+            menu.removeAll();
+            this.populate(menu, children, client, {remaining: 2500}, depth, this.revision);
+            if (adjustment) adjustment.value = Math.min(value, Math.max(0, adjustment.upper - adjustment.page_size));
+            return;
+        }
+        desired.forEach(([id, p, nested], i) => {
+            const item = existing[i];
+            if (item.globalSeparator) return;
+            item.setSensitive(unpack(p.enabled) !== false);
+            if (item.menu) {
+                if (nested?.length) this.reconcileGtk(item.menu, nested, client, depth + 1);
+            } else {
+                const toggle = unpack(p['toggle-type']);
+                item.setOrnament(toggle && unpack(p['toggle-state']) === 1 ?
+                    (toggle === 'radio' ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.CHECK) : PopupMenu.Ornament.NONE);
+            }
+        });
+    }
     populate(menu, children, client, budget, depth, revision, path = []) {
         if (depth >= 12) return;
         for (const raw of children) {
@@ -225,7 +289,9 @@ export class MenuController {
             const [id, props, nested] = unpack(raw);
             if (unpack(props.visible) === false) continue;
             if (unpack(props.type) === 'separator') {
-                menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+                const separator = new PopupMenu.PopupSeparatorMenuItem();
+                separator.globalSeparator = true;
+                menu.addMenuItem(separator);
                 continue;
             }
             const title = label(props);
@@ -265,6 +331,7 @@ export class MenuController {
                     if (client === this.client && revision === this.revision) client.activate(id).catch(() => {});
                 });
             }
+            item.globalId = id;
             item.setSensitive(unpack(props.enabled) !== false);
             menu.addMenuItem(item);
         }
