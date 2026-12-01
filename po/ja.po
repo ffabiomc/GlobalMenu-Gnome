@@ -88,8 +88,6 @@ msgstr "実験的なプロバイダー"
 msgid "Accessibility menu discovery"
 msgstr "アクセシビリティによるメニュー検出"
 
-msgid "Reserved for experimental AT-SPI support. Not yet active in the panel."
-msgstr "実験的な AT-SPI 対応用です。パネルではまだ有効ではありません。"
 
 msgid "Search commands"
 msgstr "コマンドを検索"
@@ -99,3 +97,12 @@ msgstr "コマンドを検索…"
 
 msgid "No commands available"
 msgstr "利用可能なコマンドがありません"
+
+msgid "Command search shortcut"
+msgstr "コマンド検索のショートカット"
+
+msgid "Experimental AT-SPI fallback for applications without native menu providers."
+msgstr "ネイティブメニュープロバイダーがないアプリケーション向けの実験的な AT-SPI 代替機能。"
+
+msgid "More menus"
+msgstr "その他のメニュー"
