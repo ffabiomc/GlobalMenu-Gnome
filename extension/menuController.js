@@ -97,6 +97,11 @@ export class MenuController {
             // Missing registrar or unsupported application: keep window controls.
         }
     }
+    invalidateLayout() {
+        this.signature = null;
+        this.topSignature = null;
+        if (this.client) this.scheduleRefresh(this.generation, 100);
+    }
     scheduleRefresh(generation, delay = 100) {
         if (generation !== this.generation || this.refreshSource) return;
         this.refreshSource = GLib.timeout_add(GLib.PRIORITY_DEFAULT, delay, () => {
