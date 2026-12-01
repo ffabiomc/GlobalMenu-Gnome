@@ -17,6 +17,12 @@ import {AtspiMenu} from './atspiMenu.js';
 
 const unpack = v => v?.deepUnpack ? v.deepUnpack() : v;
 const label = p => String(unpack(p.label) ?? '').replace(/__|_/g, s => s === '__' ? '_' : '');
+const topIdsMatch = (a, b) => {
+    const ids = root => JSON.stringify(root?.[2] ?? [], (key, value) =>
+        Array.isArray(value) && value.length === 3 && typeof value[0] === 'number' && typeof value[1] === 'object'
+            ? [value[1]?.type === 'separator' ? 0 : value[0], {}, value[2]] : value);
+    return ids(a) === ids(b);
+};
 export class MenuController {
     constructor(uuid, settings, appButton) {
         this.appButton = appButton;
@@ -31,6 +37,7 @@ export class MenuController {
     clear() {
         this.generation++;
         this.signature = null;
+        this.lastRoot = null;
         this.topSignature = null;
         if (this.refreshSource) { GLib.source_remove(this.refreshSource); this.refreshSource = 0; }
         this.hud.setModel(null, () => {});
@@ -120,7 +127,8 @@ export class MenuController {
             const root = initialRoot ?? await client.layout();
             if (generation !== this.generation || client !== this.client) return;
             const signature = JSON.stringify(root[2], (key, value) => Array.isArray(value) && value.length === 3 && typeof value[0] === 'number' && typeof value[1] === 'object' ? [0, value[1], value[2]] : value);
-            if (client.stableIds && signature === this.signature) return;
+            if (client.stableIds && signature === this.signature && topIdsMatch(root, this.lastRoot)) return;
+            this.lastRoot = root;
             const topSignature = JSON.stringify((root[2] ?? []).map(raw => {
                 const [id, props, children] = unpack(raw);
                 return [id, label(props), unpack(props.visible), unpack(props.enabled), !!children?.length];
@@ -275,6 +283,13 @@ export class MenuController {
             item.setSensitive(unpack(p.enabled) !== false);
             if (item.menu) {
                 if (nested?.length) this.reconcileGtk(item.menu, nested, client, depth + 1);
+                else if (item.menu._getMenuItems().some(child => !child.globalWaiting)) {
+                    item.menu.removeAll();
+                    const waiting = new PopupMenu.PopupMenuItem('…');
+                    waiting.globalWaiting = true;
+                    waiting.setSensitive(false);
+                    item.menu.addMenuItem(waiting);
+                }
             } else {
                 const toggle = unpack(p['toggle-type']);
                 item.setOrnament(toggle && unpack(p['toggle-state']) === 1 ?
@@ -307,6 +322,7 @@ export class MenuController {
                 });
                 if (!nested?.length) {
                     const waiting = new PopupMenu.PopupMenuItem('…');
+                    waiting.globalWaiting = true;
                     waiting.setSensitive(false);
                     item.menu.addMenuItem(waiting);
                     item.menu.connect('open-state-changed', (_, open) => {
