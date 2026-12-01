@@ -99,7 +99,7 @@ export class MenuController {
             let count = 0;
             let overflow = null;
             const limit = Math.max(2, Math.min(7, Math.floor((Main.layoutManager.primaryMonitor?.width ?? 1024) / 220)));
-            const budget = {remaining: 500};
+            const budget = {remaining: 2500};
             for (const raw of root[2] ?? []) {
                 const [id, props, children] = unpack(raw);
                 if (unpack(props.visible) === false || !label(props) || !children?.length) continue;
@@ -143,7 +143,7 @@ export class MenuController {
         }
     }
     populate(menu, children, client, budget, depth, revision) {
-        if (depth >= 5) return;
+        if (depth >= 12) return;
         for (const raw of children) {
             if (--budget.remaining < 0) return;
             const [id, props, nested] = unpack(raw);
@@ -155,7 +155,7 @@ export class MenuController {
             const title = label(props);
             if (!title) continue;
             let item;
-            if (nested?.length) {
+            if (nested?.length || unpack(props.submenu) === true) {
                 item = new PopupMenu.PopupSubMenuMenuItem(title);
                 this.populate(item.menu, nested, client, budget, depth + 1, revision);
             } else {
@@ -176,7 +176,7 @@ export class MenuController {
                     if (client === this.client && revision === this.revision) client.activate(id).catch(() => {});
                 });
             }
-            item.setSensitive(unpack(props.enabled) !== false);
+            item.setSensitive(unpack(props.enabled) !== false && (!unpack(props.submenu) || !!nested?.length));
             menu.addMenuItem(item);
         }
     }
