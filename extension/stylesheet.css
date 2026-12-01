@@ -1,1 +1,5 @@
 .globalmenu-label { font-weight: bold; }
+
+.globalmenu-panel-button { -natural-hpadding: 7px; -minimum-hpadding: 3px; }
+.globalmenu-menu-title { font-weight: normal; }
+.globalmenu-shortcut { padding-left: 18px; font-size: 0.9em; }
