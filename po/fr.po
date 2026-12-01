@@ -1,0 +1,101 @@
+msgid ""
+msgstr ""
+"Language: fr\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "System menu"
+msgstr "Menu système"
+
+msgid "About this computer"
+msgstr "À propos de cet ordinateur"
+
+msgid "Settings"
+msgstr "Paramètres"
+
+msgid "Software"
+msgstr "Logiciels"
+
+msgid "Lock screen"
+msgstr "Verrouiller l’écran"
+
+msgid "Suspend"
+msgstr "Suspendre"
+
+msgid "Restart…"
+msgstr "Redémarrer…"
+
+msgid "Power off…"
+msgstr "Éteindre…"
+
+msgid "Log out…"
+msgstr "Se déconnecter…"
+
+msgid "Application menu"
+msgstr "Menu de l’application"
+
+msgid "Desktop"
+msgstr "Bureau"
+
+msgid "Application unavailable"
+msgstr "Application indisponible"
+
+msgid "Unable to open application"
+msgstr "Impossible d’ouvrir l’application"
+
+msgid "Activities"
+msgstr "Activités"
+
+msgid "New window"
+msgstr "Nouvelle fenêtre"
+
+msgid "Minimize window"
+msgstr "Réduire la fenêtre"
+
+msgid "Close window"
+msgstr "Fermer la fenêtre"
+
+msgid "Appearance"
+msgstr "Apparence"
+
+msgid "Panel visibility"
+msgstr "Visibilité du panneau"
+
+msgid "Show distribution logo and system menu"
+msgstr "Afficher le logo de la distribution et le menu système"
+
+msgid "Show active application name"
+msgstr "Afficher le nom de l’application active"
+
+msgid "Show command search"
+msgstr "Afficher la recherche de commandes"
+
+msgid "Show application menus"
+msgstr "Afficher les menus des applications"
+
+msgid "Restore default settings"
+msgstr "Rétablir les paramètres par défaut"
+
+msgid "Reset"
+msgstr "Réinitialiser"
+
+msgid "Compatibility"
+msgstr "Compatibilité"
+
+msgid "Experimental providers"
+msgstr "Fournisseurs expérimentaux"
+
+msgid "Accessibility menu discovery"
+msgstr "Détection des menus par accessibilité"
+
+msgid "Reserved for experimental AT-SPI support. Not yet active in the panel."
+msgstr "Réservé à la prise en charge expérimentale AT-SPI. Pas encore actif dans le panneau."
+
+msgid "Search commands"
+msgstr "Rechercher des commandes"
+
+msgid "Search commands…"
+msgstr "Rechercher des commandes…"
+
+msgid "No commands available"
+msgstr "Aucune commande disponible"
