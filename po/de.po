@@ -1,0 +1,101 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "System menu"
+msgstr "Systemmenü"
+
+msgid "About this computer"
+msgstr "Über diesen Computer"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Software"
+msgstr "Software"
+
+msgid "Lock screen"
+msgstr "Bildschirm sperren"
+
+msgid "Suspend"
+msgstr "Bereitschaft"
+
+msgid "Restart…"
+msgstr "Neu starten…"
+
+msgid "Power off…"
+msgstr "Ausschalten…"
+
+msgid "Log out…"
+msgstr "Abmelden…"
+
+msgid "Application menu"
+msgstr "Anwendungsmenü"
+
+msgid "Desktop"
+msgstr "Arbeitsfläche"
+
+msgid "Application unavailable"
+msgstr "Anwendung nicht verfügbar"
+
+msgid "Unable to open application"
+msgstr "Anwendung konnte nicht geöffnet werden"
+
+msgid "Activities"
+msgstr "Aktivitäten"
+
+msgid "New window"
+msgstr "Neues Fenster"
+
+msgid "Minimize window"
+msgstr "Fenster minimieren"
+
+msgid "Close window"
+msgstr "Fenster schließen"
+
+msgid "Appearance"
+msgstr "Erscheinungsbild"
+
+msgid "Panel visibility"
+msgstr "Sichtbarkeit der Leiste"
+
+msgid "Show distribution logo and system menu"
+msgstr "Distributionslogo und Systemmenü anzeigen"
+
+msgid "Show active application name"
+msgstr "Namen der aktiven Anwendung anzeigen"
+
+msgid "Show command search"
+msgstr "Befehlssuche anzeigen"
+
+msgid "Show application menus"
+msgstr "Anwendungsmenüs anzeigen"
+
+msgid "Restore default settings"
+msgstr "Standardeinstellungen wiederherstellen"
+
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+msgid "Compatibility"
+msgstr "Kompatibilität"
+
+msgid "Experimental providers"
+msgstr "Experimentelle Anbieter"
+
+msgid "Accessibility menu discovery"
+msgstr "Menüerkennung über Barrierefreiheit"
+
+msgid "Reserved for experimental AT-SPI support. Not yet active in the panel."
+msgstr "Für experimentelle AT-SPI-Unterstützung reserviert. Noch nicht in der Leiste aktiv."
+
+msgid "Search commands"
+msgstr "Befehle suchen"
+
+msgid "Search commands…"
+msgstr "Befehle suchen…"
+
+msgid "No commands available"
+msgstr "Keine Befehle verfügbar"
