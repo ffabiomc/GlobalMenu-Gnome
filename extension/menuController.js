@@ -196,11 +196,17 @@ export class MenuController {
             const panelExpanded = this.clockRight && centerEmpty;
             const theoretical = panelExpanded ? panelWidth - rightWidth : width * 0.43;
             const available = Math.max(0, (panelExpanded ? theoretical : Math.min(theoretical, allocated > 1 ? allocated : theoretical)) - Math.max(occupied, appWidth) - 8);
+            const overflowProbe = new PanelMenu.Button(0, _('More menus'), false);
+            overflowProbe.add_child(new St.Icon({icon_name: 'view-more-symbolic', style_class: 'system-status-icon'}));
+            leftBox?.add_child(overflowProbe.container);
+            const overflowWidth = Math.ceil(overflowProbe.container.get_preferred_width(-1)[1]);
+            overflowProbe.destroy();
+            const entries = (root[2] ?? []).map(unpack).filter(([, props, children]) =>
+                unpack(props.visible) !== false && label(props) && (children?.length || unpack(props.submenu) === true));
             let used = 0;
             const limit = 24;
             const budget = {remaining: 2500};
-            for (const raw of root[2] ?? []) {
-                const [id, props, children] = unpack(raw);
+            for (const [id, props, children] of entries) {
                 if (unpack(props.visible) === false || !label(props) || (!children?.length && unpack(props.submenu) !== true)) continue;
                 // Once the direct button limit is reached, keep all remaining menus in overflow.
                 const probe = new PanelMenu.Button(0, label(props), false);
@@ -211,7 +217,8 @@ export class MenuController {
                 leftBox?.add_child(probe.container);
                 const estimated = Math.ceil(probe.container.get_preferred_width(-1)[1]);
                 probe.destroy();
-                if (overflow || count >= limit || used + estimated > available) {
+                const reserve = count < entries.length - 1 ? overflowWidth : 0;
+                if (overflow || count >= limit || used + estimated + reserve > available) {
                     if (!overflow) {
                         overflow = new PanelMenu.Button(0, _('More menus'), false);
                         this.buttons.push(overflow);
