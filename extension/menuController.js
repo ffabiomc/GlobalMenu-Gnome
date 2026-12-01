@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Gio from 'gi://Gio';
 import St from 'gi://St';
+import Shell from 'gi://Shell';
+import {providerOrder} from './profiles.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
@@ -34,8 +36,16 @@ export class MenuController {
         this.pending = new Gio.Cancellable();
         try {
             let client = null;
-            try { client = GtkMenu.forWindow(window); } catch (_) { /* optional GTK metadata */ }
-            if (!client) client = await DBusMenu.forWindow(window, this.pending);
+            const pending = this.pending;
+            const appId = Shell.WindowTracker.get_default().get_window_app(window)?.get_id();
+            for (const provider of providerOrder(appId)) {
+                if (generation !== this.generation || pending.is_cancelled()) return;
+                try {
+                    client = provider === 'gtk' ? GtkMenu.forWindow(window) :
+                        await DBusMenu.forWindow(window, pending);
+                } catch (_) { /* Try next provider when unavailable. */ }
+                if (client) break;
+            }
             if (generation !== this.generation) { client?.destroy(); return; }
             if (!client) return;
             this.client = client;
