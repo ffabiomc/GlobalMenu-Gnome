@@ -5,7 +5,9 @@ const NAME = 'com.canonical.AppMenu.Registrar';
 const PATH = '/com/canonical/AppMenu/Registrar';
 const XML = '<node><interface name="' + NAME + '"><method name="RegisterWindow"><arg type="u" direction="in"/><arg type="o" direction="in"/></method><method name="UnregisterWindow"><arg type="u" direction="in"/></method><method name="GetMenuForWindow"><arg type="u" direction="in"/><arg type="s" direction="out"/><arg type="o" direction="out"/></method><method name="GetMenus"><arg type="a(uso)" direction="out"/></method><signal name="WindowRegistered"><arg type="u"/><arg type="s"/><arg type="o"/></signal><signal name="WindowUnregistered"><arg type="u"/></signal></interface></node>';
 export class Registrar {
-    constructor(changed) {
+    constructor(changed, failed = null) {
+        this.failed = failed;
+        this.destroyed = false;
         this.bus = Gio.DBus.session;
         this.entries = new Map();
         this.changed = changed;
@@ -13,15 +15,21 @@ export class Registrar {
         this.object = Gio.DBusExportedObject.wrapJSObject(XML, this);
         this.owner = Gio.bus_own_name_on_connection(this.bus, NAME, Gio.BusNameOwnerFlags.DO_NOT_QUEUE,
             () => {
+                if (this.destroyed) return;
                 try {
                     this.object.export(this.bus, PATH);
                     this.active = true;
                     console.log('[GlobalMenu] AppMenu registrar acquired');
-                } catch (error) { console.warn('[GlobalMenu] Registrar export failed'); }
+                } catch (error) {
+                    console.warn('[GlobalMenu] Registrar export failed');
+                    this.failed?.();
+                    this.destroy();
+                }
             }, () => {
                 if (this.active) this.object.unexport();
                 this.active = false;
                 this.entries.clear();
+                if (!this.destroyed) this.failed?.();
             });
         this.signal = this.bus.signal_subscribe('org.freedesktop.DBus', 'org.freedesktop.DBus',
             'NameOwnerChanged', '/org/freedesktop/DBus', null, Gio.DBusSignalFlags.NONE,
@@ -61,7 +69,10 @@ export class Registrar {
         this.changed?.();
     }
     destroy() {
+        if (this.destroyed) return;
+        this.destroyed = true;
         this.changed = null;
+        this.failed = null;
         Gio.bus_unown_name(this.owner);
         this.bus.signal_unsubscribe(this.signal);
         if (this.active) this.object.unexport();
