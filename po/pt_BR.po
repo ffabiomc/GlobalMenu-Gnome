@@ -1,0 +1,101 @@
+msgid ""
+msgstr ""
+"Language: pt_BR\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "System menu"
+msgstr "Menu do sistema"
+
+msgid "About this computer"
+msgstr "Sobre este computador"
+
+msgid "Settings"
+msgstr "Configurações"
+
+msgid "Software"
+msgstr "Programas"
+
+msgid "Lock screen"
+msgstr "Bloquear tela"
+
+msgid "Suspend"
+msgstr "Suspender"
+
+msgid "Restart…"
+msgstr "Reiniciar…"
+
+msgid "Power off…"
+msgstr "Desligar…"
+
+msgid "Log out…"
+msgstr "Encerrar sessão…"
+
+msgid "Application menu"
+msgstr "Menu do aplicativo"
+
+msgid "Desktop"
+msgstr "Área de trabalho"
+
+msgid "Application unavailable"
+msgstr "Aplicativo indisponível"
+
+msgid "Unable to open application"
+msgstr "Não foi possível abrir o aplicativo"
+
+msgid "Activities"
+msgstr "Atividades"
+
+msgid "New window"
+msgstr "Nova janela"
+
+msgid "Minimize window"
+msgstr "Minimizar janela"
+
+msgid "Close window"
+msgstr "Fechar janela"
+
+msgid "Appearance"
+msgstr "Aparência"
+
+msgid "Panel visibility"
+msgstr "Visibilidade do painel"
+
+msgid "Show distribution logo and system menu"
+msgstr "Exibir logo da distribuição e menu do sistema"
+
+msgid "Show active application name"
+msgstr "Exibir nome do aplicativo ativo"
+
+msgid "Show command search"
+msgstr "Exibir pesquisa de comandos"
+
+msgid "Show application menus"
+msgstr "Exibir menus dos aplicativos"
+
+msgid "Restore default settings"
+msgstr "Restaurar configurações padrão"
+
+msgid "Reset"
+msgstr "Restaurar"
+
+msgid "Compatibility"
+msgstr "Compatibilidade"
+
+msgid "Experimental providers"
+msgstr "Provedores experimentais"
+
+msgid "Accessibility menu discovery"
+msgstr "Descoberta de menus por acessibilidade"
+
+msgid "Reserved for experimental AT-SPI support. Not yet active in the panel."
+msgstr "Reservado ao suporte experimental AT-SPI. Ainda não está ativo no painel."
+
+msgid "Search commands"
+msgstr "Pesquisar comandos"
+
+msgid "Search commands…"
+msgstr "Pesquisar comandos…"
+
+msgid "No commands available"
+msgstr "Nenhum comando disponível"
