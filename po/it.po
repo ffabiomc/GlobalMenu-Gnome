@@ -1,0 +1,101 @@
+msgid ""
+msgstr ""
+"Language: it\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "System menu"
+msgstr "Menu di sistema"
+
+msgid "About this computer"
+msgstr "Informazioni sul computer"
+
+msgid "Settings"
+msgstr "Impostazioni"
+
+msgid "Software"
+msgstr "Software"
+
+msgid "Lock screen"
+msgstr "Blocca schermo"
+
+msgid "Suspend"
+msgstr "Sospendi"
+
+msgid "Restart…"
+msgstr "Riavvia…"
+
+msgid "Power off…"
+msgstr "Spegni…"
+
+msgid "Log out…"
+msgstr "Termina sessione…"
+
+msgid "Application menu"
+msgstr "Menu applicazione"
+
+msgid "Desktop"
+msgstr "Scrivania"
+
+msgid "Application unavailable"
+msgstr "Applicazione non disponibile"
+
+msgid "Unable to open application"
+msgstr "Impossibile aprire l’applicazione"
+
+msgid "Activities"
+msgstr "Attività"
+
+msgid "New window"
+msgstr "Nuova finestra"
+
+msgid "Minimize window"
+msgstr "Minimizza finestra"
+
+msgid "Close window"
+msgstr "Chiudi finestra"
+
+msgid "Appearance"
+msgstr "Aspetto"
+
+msgid "Panel visibility"
+msgstr "Visibilità del pannello"
+
+msgid "Show distribution logo and system menu"
+msgstr "Mostra logo della distribuzione e menu di sistema"
+
+msgid "Show active application name"
+msgstr "Mostra nome dell’applicazione attiva"
+
+msgid "Show command search"
+msgstr "Mostra ricerca comandi"
+
+msgid "Show application menus"
+msgstr "Mostra menu delle applicazioni"
+
+msgid "Restore default settings"
+msgstr "Ripristina impostazioni predefinite"
+
+msgid "Reset"
+msgstr "Ripristina"
+
+msgid "Compatibility"
+msgstr "Compatibilità"
+
+msgid "Experimental providers"
+msgstr "Provider sperimentali"
+
+msgid "Accessibility menu discovery"
+msgstr "Rilevamento menu tramite accessibilità"
+
+msgid "Reserved for experimental AT-SPI support. Not yet active in the panel."
+msgstr "Riservato al supporto sperimentale AT-SPI. Non ancora attivo nel pannello."
+
+msgid "Search commands"
+msgstr "Cerca comandi"
+
+msgid "Search commands…"
+msgstr "Cerca comandi…"
+
+msgid "No commands available"
+msgstr "Nessun comando disponibile"
