@@ -71,7 +71,6 @@ export class AtspiMenu {
                         client.windowRoot = matches[0];
                         return client;
                     }
-                    break;
                 }
             }
             console.log(`[GlobalMenu] AT-SPI: apps=${apps.length}, pidMatches=${pidMatches}, activeFrames=${activeFrames}, titleMatches=${titleMatches}`);
@@ -98,15 +97,21 @@ export class AtspiMenu {
         const queue = [[this.windowRoot, 0]];
         const bars = [];
         let budget = 48;
+        const visited = new Set();
+        const roles = new Map();
         while (queue.length && budget-- > 0 && !this.closed) {
             const [ref, depth] = queue.shift();
+            if (visited.has(ref[1])) continue;
+            visited.add(ref[1]);
             const [role] = await this.query(ref, 'Accessible', 'GetRoleName');
+            roles.set(role, (roles.get(role) ?? 0) + 1);
             if (role === 'menu bar') { bars.push(ref); continue; } // ATSPI_ROLE_MENU_BAR
             if (depth >= 5 || !['frame', 'dialog', 'window', 'panel', 'filler', 'tool bar', 'section', 'grouping', 'application', 'document web', 'embedded'].includes(role)) continue;
             const [children] = await this.query(ref, 'Accessible', 'GetChildren');
             for (const child of children.slice(0, 24))
                 if (child[0] === this.root[0]) queue.push([child, depth + 1]);
         }
+        console.log(`[GlobalMenu] AT-SPI discovery: visited=${visited.size}, roles=${JSON.stringify(Object.fromEntries(roles))}, remaining=${queue.length}`);
         return global.display.focus_window === this.window ? bars : [];
     }
     async layout() {
