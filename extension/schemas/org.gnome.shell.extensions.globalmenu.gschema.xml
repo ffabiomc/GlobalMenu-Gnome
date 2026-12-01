@@ -5,5 +5,9 @@
       <default>false</default>
       <summary>Experimental accessibility menu discovery</summary>
     </key>
+    <key name="show-system" type="b"><default>true</default><summary>Show distribution logo and system menu</summary></key>
+    <key name="show-app" type="b"><default>true</default><summary>Show active application name</summary></key>
+    <key name="show-hud" type="b"><default>true</default><summary>Show command search</summary></key>
+    <key name="show-menus" type="b"><default>true</default><summary>Show application menus</summary></key>
   </schema>
 </schemalist>
