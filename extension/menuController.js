@@ -51,11 +51,11 @@ export class MenuController {
             for (const provider of providerOrder(appId, this.settings.get_boolean('experimental-atspi'))) {
                 if (generation !== this.generation || pending.is_cancelled()) return;
                 try {
-                    client = provider === 'gtk' ? GtkMenu.forWindow(window) :
+                    client = provider === 'gtk' ? await GtkMenu.forWindow(window, pending, appId) :
                         provider === 'dbusmenu' ? await DBusMenu.forWindow(window, pending) :
                         await AtspiMenu.forWindow(window, pending);
                     if (client) {
-                        initialRoot = await client.layout();
+                        initialRoot = await (client.initialLayout ? client.initialLayout(pending) : client.layout());
                         if (generation !== this.generation || pending.is_cancelled()) {
                             client.destroy();
                             return;
@@ -65,7 +65,7 @@ export class MenuController {
                             return unpack(props.visible) !== false && label(props) && children?.length;
                         })) { selectedProvider = provider; break; }
                     }
-                } catch (_) { console.log(`[GlobalMenu] Provider failed: ${provider}`); }
+                } catch (error) { console.log(`[GlobalMenu] Provider failed: ${provider}: ${error.message}`); }
                 client?.destroy();
                 client = null;
                 initialRoot = null;
