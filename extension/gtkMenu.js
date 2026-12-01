@@ -27,6 +27,8 @@ export class GtkMenu {
         for (const group of this.groups.values()) group.list_actions();
         this.connections = [];
         this.commands = new Map();
+        this.submenuActions = new Map();
+        this.openActions = new Map();
         this.callback = null;
         this.closed = false;
         this.watched = new Map();
@@ -52,6 +54,7 @@ export class GtkMenu {
     async layout() {
         if (this.closed) return [0, {}, []];
         this.commands.clear();
+        this.submenuActions.clear();
         const visited = new Set();
         let remaining = 2500;
         this.loadingLinks = false;
@@ -80,6 +83,12 @@ export class GtkMenu {
                 if (typeof accel === 'string') props.accel = accel;
                 if (submenu) {
                     props.submenu = true;
+                    const name = unpack(attr('submenu-action'));
+                    if (typeof name === 'string' && name.includes('.')) {
+                        const dot = name.indexOf('.');
+                        const group = this.groups.get(name.slice(0, dot));
+                        if (group) this.submenuActions.set(id, {group, key: name.slice(dot + 1), name});
+                    }
                 } else if (action) {
                     const dot = action.indexOf('.');
                     const group = this.groups.get(action.slice(0, dot));
@@ -108,6 +117,18 @@ export class GtkMenu {
         }
         return [0, {}, children];
     }
+    setSubmenuOpen(id, open) {
+        const entry = this.submenuActions.get(id);
+        if (this.closed || !entry || (open && global.display.focus_window !== this.window)) return;
+        const {group, key, name} = entry;
+        if (!group.has_action(key) || !group.get_action_enabled(key)) return;
+        const state = group.get_action_state(key);
+        if (state?.get_type_string() !== 'b') return;
+        if (open) this.openActions.set(name, entry);
+        else this.openActions.delete(name);
+        if (state.get_boolean() !== open)
+            group.change_action_state(key, GLib.Variant.new_boolean(open));
+    }
     async activate(id) {
         const command = this.commands.get(id);
         if (this.closed || !command || global.display.focus_window !== this.window) return;
@@ -121,6 +142,12 @@ export class GtkMenu {
         if (this.closed) return;
         this.closed = true;
         this.callback = null;
+        for (const {group, key} of this.openActions.values()) {
+            if (group.has_action(key) && group.get_action_state(key)?.get_type_string() === 'b')
+                group.change_action_state(key, GLib.Variant.new_boolean(false));
+        }
+        this.openActions.clear();
+        this.submenuActions.clear();
         for (const [object, signal] of this.connections) object.disconnect(signal);
         this.connections = [];
         for (const [model, signal] of this.watched) model.disconnect(signal);
