@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import St from 'gi://St';
+import Pango from 'gi://Pango';
 import Shell from 'gi://Shell';
 import Meta from 'gi://Meta';
 import GLib from 'gi://GLib';
@@ -40,10 +41,11 @@ export default class GlobalMenu extends Extension {
             }
             this._button = new PanelMenu.Button(0.0, _('Application menu'), false);
             this._label = new St.Label({text: _('Desktop'), y_align: Clutter.ActorAlign.CENTER, style_class: 'globalmenu-label'});
+            this._label.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
             this._button.add_child(this._label);
             Main.panel.addToStatusArea(this.uuid, this._button, 1, 'left');
             this._settings = this.getSettings('org.gnome.shell.extensions.globalmenu');
-            this._menus = new MenuController(this.uuid, this._settings);
+            this._menus = new MenuController(this.uuid, this._settings, this._button);
             // Do not advertise a registrar until native menu preservation is validated.
             this._registrar = null;
             this._settings.bind('show-system', this._system, 'visible', Gio.SettingsBindFlags.GET);
@@ -77,9 +79,9 @@ export default class GlobalMenu extends Extension {
     }
     _refresh() {
         const window = global.display.focus_window;
-        this._menus?.focus(window);
         const app = window ? Shell.WindowTracker.get_default().get_window_app(window) : null;
         this._label.text = app?.get_name() ?? _('Desktop');
+        this._menus?.focus(window);
         this._button.menu.removeAll();
         this._button.menu.addAction(_('Activities'), () => Main.overview.toggle());
         if (!window) return;
