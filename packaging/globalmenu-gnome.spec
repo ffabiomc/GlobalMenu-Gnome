@@ -30,4 +30,5 @@ mkdir -p %{buildroot}%{_datadir}/gnome-shell/extensions/globalmenu@ffabiomc.gith
 cp -a extension/. %{buildroot}%{_datadir}/gnome-shell/extensions/globalmenu@ffabiomc.github.io/
 
 %files
+%license LICENSE
 %{_datadir}/gnome-shell/extensions/globalmenu@ffabiomc.github.io/
