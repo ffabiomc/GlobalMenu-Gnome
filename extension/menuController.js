@@ -141,7 +141,7 @@ export class MenuController {
             this.lastRoot = root;
             const topSignature = JSON.stringify((root[2] ?? []).map(raw => {
                 const [id, props, children] = unpack(raw);
-                return [id, label(props), unpack(props.visible), unpack(props.enabled), !!children?.length];
+                return [id, label(props), unpack(props.visible), unpack(props.enabled), !!children?.length || unpack(props.submenu) === true];
             }));
             if (client.stableIds && this.topSignature === topSignature && this.buttons.length) {
                 this.signature = signature;
@@ -182,7 +182,7 @@ export class MenuController {
             const budget = {remaining: 2500};
             for (const raw of root[2] ?? []) {
                 const [id, props, children] = unpack(raw);
-                if (unpack(props.visible) === false || !label(props) || !children?.length) continue;
+                if (unpack(props.visible) === false || !label(props) || (!children?.length && unpack(props.submenu) !== true)) continue;
                 if (count >= 24) break;
                 const probe = new St.Label({text: label(props), style_class: 'globalmenu-menu-title'});
                 const estimated = Math.max(probe.get_preferred_width(-1)[1], label(props).length * 8) + 18;
@@ -200,7 +200,7 @@ export class MenuController {
                     const submenu = new PopupMenu.PopupSubMenuMenuItem(label(props));
                     submenu.globalMenuPath = JSON.stringify([label(props)]);
                     submenu.globalId = id;
-                    this.populate(submenu.menu, children, client, budget, 0, revision, [label(props)]);
+                    this.populate(submenu.menu, children ?? [], client, budget, 0, revision, [label(props)]);
                     submenu.menu.connect('open-state-changed', (_, open) => {
                         if (!this.rebuildingMenus && !this.restoringMenu && client === this.client && revision === this.revision)
                             client.setSubmenuOpen?.(id, open);
@@ -223,7 +223,7 @@ export class MenuController {
                 titleActor.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
                 button.add_child(titleActor);
                 button.reactive = unpack(props.enabled) !== false;
-                this.populate(button.menu, children, client, budget, 0, revision, [label(props)]);
+                this.populate(button.menu, children ?? [], client, budget, 0, revision, [label(props)]);
                 Main.panel.addToStatusArea(this.uuid + '-menu-' + count, button, 2 + count, 'left');
                 button.menu.connect('open-state-changed', (_, open) => {
                     if (open && !this.rebuildingMenus && !this.restoringMenu) this.refreshGtkState(client, revision);
