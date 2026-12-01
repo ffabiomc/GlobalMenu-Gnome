@@ -1,0 +1,101 @@
+msgid ""
+msgstr ""
+"Language: ar\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "System menu"
+msgstr "قائمة النظام"
+
+msgid "About this computer"
+msgstr "حول هذا الحاسوب"
+
+msgid "Settings"
+msgstr "الإعدادات"
+
+msgid "Software"
+msgstr "البرمجيات"
+
+msgid "Lock screen"
+msgstr "قفل الشاشة"
+
+msgid "Suspend"
+msgstr "تعليق"
+
+msgid "Restart…"
+msgstr "إعادة التشغيل…"
+
+msgid "Power off…"
+msgstr "إيقاف التشغيل…"
+
+msgid "Log out…"
+msgstr "تسجيل الخروج…"
+
+msgid "Application menu"
+msgstr "قائمة التطبيق"
+
+msgid "Desktop"
+msgstr "سطح المكتب"
+
+msgid "Application unavailable"
+msgstr "التطبيق غير متاح"
+
+msgid "Unable to open application"
+msgstr "تعذر فتح التطبيق"
+
+msgid "Activities"
+msgstr "الأنشطة"
+
+msgid "New window"
+msgstr "نافذة جديدة"
+
+msgid "Minimize window"
+msgstr "تصغير النافذة"
+
+msgid "Close window"
+msgstr "إغلاق النافذة"
+
+msgid "Appearance"
+msgstr "المظهر"
+
+msgid "Panel visibility"
+msgstr "ظهور الشريط"
+
+msgid "Show distribution logo and system menu"
+msgstr "إظهار شعار التوزيعة وقائمة النظام"
+
+msgid "Show active application name"
+msgstr "إظهار اسم التطبيق النشط"
+
+msgid "Show command search"
+msgstr "إظهار البحث عن الأوامر"
+
+msgid "Show application menus"
+msgstr "إظهار قوائم التطبيقات"
+
+msgid "Restore default settings"
+msgstr "استعادة الإعدادات الافتراضية"
+
+msgid "Reset"
+msgstr "إعادة ضبط"
+
+msgid "Compatibility"
+msgstr "التوافق"
+
+msgid "Experimental providers"
+msgstr "الموفرون التجريبيون"
+
+msgid "Accessibility menu discovery"
+msgstr "اكتشاف القوائم عبر إمكانية الوصول"
+
+msgid "Reserved for experimental AT-SPI support. Not yet active in the panel."
+msgstr "مخصص لدعم AT-SPI التجريبي. غير نشط في الشريط بعد."
+
+msgid "Search commands"
+msgstr "البحث عن الأوامر"
+
+msgid "Search commands…"
+msgstr "البحث عن الأوامر…"
+
+msgid "No commands available"
+msgstr "لا توجد أوامر متاحة"
