@@ -1,0 +1,101 @@
+msgid ""
+msgstr ""
+"Language: fi\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "System menu"
+msgstr "Järjestelmävalikko"
+
+msgid "About this computer"
+msgstr "Tietoja tästä tietokoneesta"
+
+msgid "Settings"
+msgstr "Asetukset"
+
+msgid "Software"
+msgstr "Ohjelmistot"
+
+msgid "Lock screen"
+msgstr "Lukitse näyttö"
+
+msgid "Suspend"
+msgstr "Keskeytä"
+
+msgid "Restart…"
+msgstr "Käynnistä uudelleen…"
+
+msgid "Power off…"
+msgstr "Sammuta…"
+
+msgid "Log out…"
+msgstr "Kirjaudu ulos…"
+
+msgid "Application menu"
+msgstr "Sovellusvalikko"
+
+msgid "Desktop"
+msgstr "Työpöytä"
+
+msgid "Application unavailable"
+msgstr "Sovellus ei ole käytettävissä"
+
+msgid "Unable to open application"
+msgstr "Sovellusta ei voitu avata"
+
+msgid "Activities"
+msgstr "Toiminnot"
+
+msgid "New window"
+msgstr "Uusi ikkuna"
+
+msgid "Minimize window"
+msgstr "Pienennä ikkuna"
+
+msgid "Close window"
+msgstr "Sulje ikkuna"
+
+msgid "Appearance"
+msgstr "Ulkoasu"
+
+msgid "Panel visibility"
+msgstr "Paneelin näkyvyys"
+
+msgid "Show distribution logo and system menu"
+msgstr "Näytä jakelun logo ja järjestelmävalikko"
+
+msgid "Show active application name"
+msgstr "Näytä aktiivisen sovelluksen nimi"
+
+msgid "Show command search"
+msgstr "Näytä komentohaku"
+
+msgid "Show application menus"
+msgstr "Näytä sovellusvalikot"
+
+msgid "Restore default settings"
+msgstr "Palauta oletusasetukset"
+
+msgid "Reset"
+msgstr "Palauta"
+
+msgid "Compatibility"
+msgstr "Yhteensopivuus"
+
+msgid "Experimental providers"
+msgstr "Kokeelliset tarjoajat"
+
+msgid "Accessibility menu discovery"
+msgstr "Valikkojen tunnistus esteettömyyden avulla"
+
+msgid "Reserved for experimental AT-SPI support. Not yet active in the panel."
+msgstr "Varattu kokeelliselle AT-SPI-tuelle. Ei vielä käytössä paneelissa."
+
+msgid "Search commands"
+msgstr "Hae komentoja"
+
+msgid "Search commands…"
+msgstr "Hae komentoja…"
+
+msgid "No commands available"
+msgstr "Ei komentoja saatavilla"
