@@ -81,7 +81,10 @@ export default class GlobalMenu extends Extension {
                         this._menus.hud.button.menu.toggle();
                 });
             this._shortcutRegistered = true;
-            this._providerSignal = this._settings.connect('changed::experimental-atspi', () => this._refresh());
+            this._providerSignal = this._settings.connect('changed::experimental-atspi', () => {
+                this._lastFocusedWindow = null;
+                this._refresh();
+            });
             this._focusSignal = global.display.connect('notify::focus-window', () => this._refresh());
             this._monitorSignal = Main.layoutManager.connect('monitors-changed', () => {
                 if (this._monitorRefresh) GLib.source_remove(this._monitorRefresh);
@@ -166,6 +169,11 @@ export default class GlobalMenu extends Extension {
         const window = global.display.focus_window;
         const app = window ? Shell.WindowTracker.get_default().get_window_app(window) : null;
         this._label.text = app?.get_name() ?? _('Desktop');
+        if (this._lastFocusedWindow === window && this._menus?.client && !this._menus.client.closed) {
+            this._syncRegistrar();
+            return;
+        }
+        this._lastFocusedWindow = window;
         this._stopRegistrar();
         const controller = this._menus;
         controller?.focus(window).then(() => {
@@ -208,6 +216,7 @@ export default class GlobalMenu extends Extension {
         }
         if (this._focusSignal) global.display.disconnect(this._focusSignal);
         this._focusSignal = 0;
+        this._lastFocusedWindow = null;
         if (this._shortcutRegistered) Main.wm.removeKeybinding('hud-shortcut');
         this._shortcutRegistered = false;
         if (this._providerSignal) this._settings.disconnect(this._providerSignal);
