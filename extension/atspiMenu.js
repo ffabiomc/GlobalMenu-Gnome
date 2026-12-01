@@ -32,6 +32,7 @@ export class AtspiMenu {
             return GLib.SOURCE_REMOVE;
         });
         try {
+            let pidMatches = 0, activeFrames = 0, titleMatches = 0;
             const [apps] = await client.query(['org.a11y.atspi.Registry', '/org/a11y/atspi/accessible/root'], 'Accessible', 'GetChildren');
             for (const ref of apps.slice(0, 64)) {
                 if (client.cancel.is_cancelled() || cancel.is_cancelled()) break;
@@ -45,6 +46,7 @@ export class AtspiMenu {
                     continue;
                 }
                 if (ownerPid === pid) {
+                    pidMatches++;
                     client.root = ref;
                     const [windows] = await client.query(ref, 'Accessible', 'GetChildren');
                     const matches = [];
@@ -56,11 +58,12 @@ export class AtspiMenu {
                         const [states] = await client.query(child, 'Accessible', 'GetState');
                         // ATSPI_STATE_ACTIVE = 1.
                         if (!(states[0] & 2)) continue;
+                        activeFrames++;
                         const [name] = await call(bus, child[0], child[1],
                             'org.freedesktop.DBus.Properties', 'Get',
                             new GLib.Variant('(ss)', ['org.a11y.atspi.Accessible', 'Name']), client.cancel);
                         const title = name?.deepUnpack ? name.deepUnpack() : name;
-                        if (title && title === window.get_title()) matches.push(child);
+                        if (title && title === window.get_title()) { matches.push(child); titleMatches++; }
                     }
                     if (matches.length === 1 && !cancel.is_cancelled() && !client.cancel.is_cancelled() &&
                         global.display.focus_window === window) {
@@ -71,6 +74,7 @@ export class AtspiMenu {
                     break;
                 }
             }
+            console.log(`[GlobalMenu] AT-SPI: apps=${apps.length}, pidMatches=${pidMatches}, activeFrames=${activeFrames}, titleMatches=${titleMatches}`);
         } catch (e) { client.destroy(); throw e; }
         finally { if (timeout) GLib.source_remove(timeout); if (cancellation) cancel.disconnect(cancellation); }
         client.destroy();
@@ -113,6 +117,7 @@ export class AtspiMenu {
         });
         try {
         const bars = await this.discoverBars();
+        console.log(`[GlobalMenu] AT-SPI: menu bars=${bars.length}`);
         let budget = 100;
         this.commands.clear();
         const deadline = GLib.get_monotonic_time() + 2000000;
@@ -135,7 +140,8 @@ export class AtspiMenu {
             }
             const children = [];
             const nodeId = ++this.nextId;
-            if (role === 'menu') props.enabled = true;
+            const isBranch = role === 'menu' || hasState(states, 42) || hasState(states, 9);
+            if (isBranch) props.enabled = hasState(states, 8);
             else {
                 try {
                     const [actions] = await this.query(ref, 'Action', 'GetActions');
@@ -149,7 +155,8 @@ export class AtspiMenu {
                     }
                 } catch (_) { /* unsupported action */ }
             }
-            if (role === 'menu') {
+            if (isBranch) {
+                props.submenu = true;
                 const [refs] = await this.query(ref, 'Accessible', 'GetChildren');
                 for (const child of refs.slice(0, 32)) {
                     const node = await visit(child, depth + 1);
