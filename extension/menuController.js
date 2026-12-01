@@ -195,7 +195,7 @@ export class MenuController {
                 .reduce((sum, actor) => sum + actor.get_preferred_width(-1)[1], 0);
             const panelExpanded = this.clockRight && centerEmpty;
             const theoretical = panelExpanded ? panelWidth - rightWidth : width * 0.43;
-            const available = Math.max(0, (panelExpanded ? theoretical : Math.min(theoretical, allocated > 1 ? allocated : theoretical)) - Math.max(occupied, appWidth) - 16);
+            const available = Math.max(0, (panelExpanded ? theoretical : Math.min(theoretical, allocated > 1 ? allocated : theoretical)) - Math.max(occupied, appWidth) - 8);
             let used = 0;
             const limit = 24;
             const budget = {remaining: 2500};
@@ -203,8 +203,11 @@ export class MenuController {
                 const [id, props, children] = unpack(raw);
                 if (unpack(props.visible) === false || !label(props) || (!children?.length && unpack(props.submenu) !== true)) continue;
                 // Once the direct button limit is reached, keep all remaining menus in overflow.
-                const probe = new St.Label({text: label(props), style_class: 'globalmenu-menu-title'});
-                const estimated = Math.max(probe.get_preferred_width(-1)[1], label(props).length * 8) + 18;
+                const probe = new PanelMenu.Button(0, label(props), false);
+                const probeLabel = new St.Label({text: label(props), style_class: 'globalmenu-menu-title', y_align: Clutter.ActorAlign.CENTER});
+                probe.add_child(probeLabel);
+                leftBox?.add_child(probe.container);
+                const estimated = Math.ceil(probe.container.get_preferred_width(-1)[1]);
                 probe.destroy();
                 if (overflow || count >= limit || used + estimated > available) {
                     if (!overflow) {
