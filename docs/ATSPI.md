@@ -1,0 +1,3 @@
+# Experimental AT-SPI provider
+
+Discovery scaffold only; not connected to the panel and not enabled by default. The provider uses the accessibility bus, checks process ownership and bounds traversal. Process identity alone is insufficient to distinguish multiple windows. Before enabling: verify focused top-level accessible identity, correct role constants against libatspi, cancellation across focus changes, total discovery deadline, action semantics, stale menu rejection, and user opt-in. Do not inspect document content, text fields or unrelated application trees. Do not enable accessibility services automatically. Test multiple windows of the same process, sandboxed apps, missing accessibility bus, slow providers, and extension disable. No keyboard injection.
