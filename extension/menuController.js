@@ -226,7 +226,9 @@ export class MenuController {
                 this.populate(button.menu, children ?? [], client, budget, 0, revision, [label(props)]);
                 Main.panel.addToStatusArea(this.uuid + '-menu-' + count, button, 2 + count, 'left');
                 button.menu.connect('open-state-changed', (_, open) => {
-                    if (open && !this.rebuildingMenus && !this.restoringMenu) this.refreshGtkState(client, revision);
+                    if (this.rebuildingMenus || this.restoringMenu || client !== this.client || revision !== this.revision) return;
+                    if (client.stableIds) client.setSubmenuOpen?.(id, open);
+                    if (open) this.refreshGtkState(client, revision);
                 });
                 button.connect('enter-event', () => {
                     if (button.visible && button.reactive && this.buttons.some(other => other !== button && other.menu.isOpen))
