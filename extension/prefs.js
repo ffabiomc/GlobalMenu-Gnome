@@ -19,11 +19,23 @@ export default class GlobalMenuPreferences extends ExtensionPreferences {
             settings.bind(key, toggle, 'active', Gio.SettingsBindFlags.DEFAULT);
             visibility.add(toggle);
         }
+        const shortcut = new Adw.EntryRow({title: _('Command search shortcut'), show_apply_button: true});
+        shortcut.set_text(settings.get_strv('hud-shortcut')[0] ?? '');
+        shortcut.connect('apply', () => {
+            const value = shortcut.get_text().trim();
+            const [ok, key, mods] = Gtk.accelerator_parse(value);
+            if (!value || (ok && mods && Gtk.accelerator_valid(key, mods))) {
+                settings.set_strv('hud-shortcut', value ? [Gtk.accelerator_name(key, mods)] : []);
+                shortcut.remove_css_class('error');
+            } else shortcut.add_css_class('error');
+        });
+        visibility.add(shortcut);
         const reset = new Adw.ActionRow({title: _('Restore default settings')});
         const button = new Adw.ButtonContent({label: _('Reset'), icon_name: 'edit-undo-symbolic'});
         const resetButton = new Gtk.Button({child: button, valign: Gtk.Align.CENTER});
         resetButton.connect('clicked', () => {
-            for (const key of ['show-system', 'show-app', 'show-hud', 'show-menus', 'experimental-atspi']) settings.reset(key);
+            for (const key of ['show-system', 'show-app', 'show-hud', 'show-menus', 'experimental-atspi', 'hud-shortcut']) settings.reset(key);
+            shortcut.set_text(settings.get_strv('hud-shortcut')[0] ?? '');
         });
         reset.add_suffix(resetButton);
         visibility.add(reset);
@@ -33,7 +45,7 @@ export default class GlobalMenuPreferences extends ExtensionPreferences {
         const group = new Adw.PreferencesGroup({title: _('Experimental providers')});
         const row = new Adw.SwitchRow({
             title: _('Accessibility menu discovery'),
-            subtitle: _('Reserved for experimental AT-SPI support. Not yet active in the panel.'),
+            subtitle: _('Experimental AT-SPI fallback for applications without native menu providers.'),
         });
         settings.bind('experimental-atspi', row, 'active', Gio.SettingsBindFlags.DEFAULT);
         group.add(row);
