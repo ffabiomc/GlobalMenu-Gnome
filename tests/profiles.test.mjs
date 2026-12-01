@@ -12,7 +12,7 @@ test('LibreOffice prefers direct GTK discovery', () => {
         assert.deepEqual(providerOrder(id), ['gtk', 'dbusmenu']);
 });
 test('VS Code and VSCodium prefer DBusMenu', () => {
-    for (const id of ['code.desktop', 'code-insiders.desktop', 'code-oss.desktop', 'codium.desktop', 'com.visualstudio.code.desktop', 'com.vscodium.codium.desktop'])
+    for (const id of ['code.desktop', 'code-insiders.desktop', 'code-oss.desktop', 'codium.desktop', 'com.visualstudio.code.desktop', 'com.microsoft.VSCode.desktop', 'com.vscodium.codium.desktop'])
         assert.deepEqual(providerOrder(id), ['dbusmenu', 'gtk']);
     assert.deepEqual(providerOrder('code.desktop', true), ['dbusmenu', 'gtk', 'atspi']);
 });
