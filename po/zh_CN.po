@@ -88,8 +88,6 @@ msgstr "实验性提供程序"
 msgid "Accessibility menu discovery"
 msgstr "通过无障碍功能发现菜单"
 
-msgid "Reserved for experimental AT-SPI support. Not yet active in the panel."
-msgstr "保留用于实验性 AT-SPI 支持，尚未在面板中启用。"
 
 msgid "Search commands"
 msgstr "搜索命令"
@@ -99,3 +97,12 @@ msgstr "搜索命令…"
 
 msgid "No commands available"
 msgstr "没有可用命令"
+
+msgid "Command search shortcut"
+msgstr "命令搜索快捷键"
+
+msgid "Experimental AT-SPI fallback for applications without native menu providers."
+msgstr "适用于没有原生菜单提供程序的应用程序的实验性 AT-SPI 后备方案。"
+
+msgid "More menus"
+msgstr "更多菜单"
