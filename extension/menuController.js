@@ -3,6 +3,7 @@ import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import St from 'gi://St';
+import Pango from 'gi://Pango';
 import Clutter from 'gi://Clutter';
 import Shell from 'gi://Shell';
 import {Hud} from './hud.js';
@@ -94,6 +95,12 @@ export class MenuController {
             return GLib.SOURCE_REMOVE;
         });
     }
+    constrainMenu(menu) {
+        // Keep GNOME's native submenu scrolling and keyboard navigation.
+        menu.actor.add_style_class_name('globalmenu-popup');
+        const monitor = Main.layoutManager.primaryMonitor;
+        if (monitor) menu.actor.set_style('max-height: ' + Math.max(160, Math.floor(monitor.height * 0.80)) + 'px;');
+    }
     async refresh(generation, initialRoot = null) {
         const client = this.client;
         if (!client || generation !== this.generation) return;
@@ -120,7 +127,7 @@ export class MenuController {
             });
             let count = 0;
             let overflow = null;
-            const limit = Math.max(2, Math.min(7, Math.floor((Main.layoutManager.primaryMonitor?.width ?? 1024) / 220)));
+            const limit = Math.max(2, Math.min(9, Math.floor((Main.layoutManager.primaryMonitor?.width ?? 1024) / 175)));
             const budget = {remaining: 2500};
             for (const raw of root[2] ?? []) {
                 const [id, props, children] = unpack(raw);
@@ -131,6 +138,7 @@ export class MenuController {
                         overflow = new PanelMenu.Button(0, _('More menus'), false);
                         this.buttons.push(overflow);
                         overflow.globalMenuKey = 'overflow';
+                        this.constrainMenu(overflow.menu);
                         overflow.add_child(new St.Icon({icon_name: 'view-more-symbolic', style_class: 'system-status-icon'}));
                         Main.panel.addToStatusArea(this.uuid + '-overflow', overflow, 2 + limit, 'left');
                         this.settings.bind('show-menus', overflow, 'visible', Gio.SettingsBindFlags.GET);
@@ -146,9 +154,12 @@ export class MenuController {
                 const button = new PanelMenu.Button(0, label(props), false);
                 this.buttons.push(button);
                 button.globalMenuKey = label(props);
+                this.constrainMenu(button.menu);
                 this.settings.bind('show-menus', button, 'visible', Gio.SettingsBindFlags.GET);
                 button.add_style_class_name('globalmenu-panel-button');
-                button.add_child(new St.Label({text: label(props), y_align: Clutter.ActorAlign.CENTER, style_class: 'globalmenu-menu-title'}));
+                const titleActor = new St.Label({text: label(props), y_align: Clutter.ActorAlign.CENTER, style_class: 'globalmenu-menu-title'});
+                titleActor.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+                button.add_child(titleActor);
                 button.reactive = unpack(props.enabled) !== false;
                 this.populate(button.menu, children, client, budget, 0, revision, [label(props)]);
                 Main.panel.addToStatusArea(this.uuid + '-menu-' + count, button, 2 + count, 'left');
@@ -173,9 +184,9 @@ export class MenuController {
                 this.restoringMenu = true;
                 try { restore(restored.menu); } finally { this.restoringMenu = false; }
             }
-        } catch (_) {
+        } catch (error) {
             if (generation === this.generation && revision === this.revision) {
-                console.debug('[GlobalMenu] Menu refresh failed');
+                console.debug('[GlobalMenu] Menu refresh failed: ' + error.message);
                 this.clearButtons();
                 this.hud.setModel(null, () => {});
             }
