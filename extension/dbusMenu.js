@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Gio from 'gi://Gio';
+import Meta from 'gi://Meta';
 import GLib from 'gi://GLib';
 
 function call(bus, name, path, iface, method, params, cancellable) {
@@ -25,6 +26,7 @@ export class DBusMenu {
     }
     static async forWindow(window, cancellable) {
         // Canonical registrar uses X11 window IDs, not Mutter internal IDs.
+        if (window.get_client_type() !== Meta.WindowClientType.X11) return null;
         const match = /^0x([0-9a-f]+)(?:\s|$)/i.exec(window.get_description());
         if (!match) return null;
         const xid = Number.parseInt(match[1], 16);
@@ -33,7 +35,7 @@ export class DBusMenu {
             'com.canonical.AppMenu.Registrar', '/com/canonical/AppMenu/Registrar',
             'com.canonical.AppMenu.Registrar', 'GetMenuForWindow',
             new GLib.Variant('(u)', [xid]), cancellable);
-        return name && path ? new DBusMenu(name, path, window) : null;
+        return name && path && path !== '/' ? new DBusMenu(name, path, window) : null;
     }
     async layout() {
         const [, root] = await call(this.bus, this.name, this.path,
