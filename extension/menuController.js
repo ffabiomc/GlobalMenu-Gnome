@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Gio from 'gi://Gio';
+import St from 'gi://St';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+import {DBusMenu} from './dbusMenu.js';
+
+const unpack = v => v?.deepUnpack ? v.deepUnpack() : v;
+const label = p => String(unpack(p.label) ?? '').replace(/__|_/g, s => s === '__' ? '_' : '');
+export class MenuController {
+    constructor(uuid) {
+        this.uuid = uuid;
+        this.buttons = [];
+        this.generation = 0;
+        this.revision = 0;
+    }
+    clear() {
+        this.generation++;
+        this.pending?.cancel();
+        this.client?.destroy();
+        this.pending = this.client = null;
+        this.clearButtons();
+    }
+    clearButtons() {
+        for (const button of this.buttons) button.destroy();
+        this.buttons = [];
+    }
+    async focus(window) {
+        this.clear();
+        if (!window) return;
+        const generation = this.generation;
+        this.pending = new Gio.Cancellable();
+        try {
+            const client = await DBusMenu.forWindow(window, this.pending);
+            if (generation !== this.generation) { client?.destroy(); return; }
+            if (!client) return;
+            this.client = client;
+            client.watch(() => this.refresh(generation));
+            await this.refresh(generation);
+        } catch (_) {
+            // Missing registrar or unsupported application: keep window controls.
+        }
+    }
+    async refresh(generation) {
+        const client = this.client;
+        if (!client || generation !== this.generation) return;
+        const revision = ++this.revision;
+        try {
+            const root = await client.layout();
+            if (generation !== this.generation || revision !== this.revision) return;
+            this.clearButtons();
+            let count = 0;
+            const budget = {remaining: 500};
+            for (const raw of root[2] ?? []) {
+                const [id, props, children] = unpack(raw);
+                if (unpack(props.visible) === false || !label(props) || !children?.length) continue;
+                if (count >= 24) break;
+                const button = new PanelMenu.Button(0, label(props), false);
+                this.buttons.push(button);
+                button.add_child(new St.Label({text: label(props)}));
+                button.reactive = unpack(props.enabled) !== false;
+                this.populate(button.menu, children, client, budget, 0);
+                Main.panel.addToStatusArea(this.uuid + '-menu-' + count, button, 2 + count, 'left');
+                count++;
+            }
+        } catch (_) {
+            if (generation === this.generation && revision === this.revision) this.clearButtons();
+        }
+    }
+    populate(menu, children, client, budget, depth) {
+        if (depth >= 5) return;
+        for (const raw of children) {
+            if (--budget.remaining < 0) return;
+            const [id, props, nested] = unpack(raw);
+            if (unpack(props.visible) === false) continue;
+            if (unpack(props.type) === 'separator') {
+                menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+                continue;
+            }
+            const title = label(props);
+            if (!title) continue;
+            let item;
+            if (nested?.length) {
+                item = new PopupMenu.PopupSubMenuMenuItem(title);
+                this.populate(item.menu, nested, client, budget, depth + 1);
+            } else {
+                item = new PopupMenu.PopupMenuItem(title);
+                const toggle = unpack(props['toggle-type']);
+                if (toggle && unpack(props['toggle-state']) === 1)
+                    item.setOrnament(toggle === 'radio' ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.CHECK);
+                item.connect('activate', () => {
+                    if (client === this.client) client.activate(id).catch(() => {});
+                });
+            }
+            item.setSensitive(unpack(props.enabled) !== false);
+            menu.addMenuItem(item);
+        }
+    }
+    destroy() { this.clear(); }
+}
