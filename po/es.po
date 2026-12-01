@@ -1,0 +1,101 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "System menu"
+msgstr "Menú del sistema"
+
+msgid "About this computer"
+msgstr "Acerca de este equipo"
+
+msgid "Settings"
+msgstr "Configuración"
+
+msgid "Software"
+msgstr "Software"
+
+msgid "Lock screen"
+msgstr "Bloquear pantalla"
+
+msgid "Suspend"
+msgstr "Suspender"
+
+msgid "Restart…"
+msgstr "Reiniciar…"
+
+msgid "Power off…"
+msgstr "Apagar…"
+
+msgid "Log out…"
+msgstr "Cerrar sesión…"
+
+msgid "Application menu"
+msgstr "Menú de la aplicación"
+
+msgid "Desktop"
+msgstr "Escritorio"
+
+msgid "Application unavailable"
+msgstr "Aplicación no disponible"
+
+msgid "Unable to open application"
+msgstr "No se pudo abrir la aplicación"
+
+msgid "Activities"
+msgstr "Actividades"
+
+msgid "New window"
+msgstr "Nueva ventana"
+
+msgid "Minimize window"
+msgstr "Minimizar ventana"
+
+msgid "Close window"
+msgstr "Cerrar ventana"
+
+msgid "Appearance"
+msgstr "Apariencia"
+
+msgid "Panel visibility"
+msgstr "Visibilidad del panel"
+
+msgid "Show distribution logo and system menu"
+msgstr "Mostrar logotipo de la distribución y menú del sistema"
+
+msgid "Show active application name"
+msgstr "Mostrar nombre de la aplicación activa"
+
+msgid "Show command search"
+msgstr "Mostrar búsqueda de comandos"
+
+msgid "Show application menus"
+msgstr "Mostrar menús de aplicaciones"
+
+msgid "Restore default settings"
+msgstr "Restaurar configuración predeterminada"
+
+msgid "Reset"
+msgstr "Restaurar"
+
+msgid "Compatibility"
+msgstr "Compatibilidad"
+
+msgid "Experimental providers"
+msgstr "Proveedores experimentales"
+
+msgid "Accessibility menu discovery"
+msgstr "Detección de menús por accesibilidad"
+
+msgid "Reserved for experimental AT-SPI support. Not yet active in the panel."
+msgstr "Reservado para la compatibilidad experimental con AT-SPI. Aún no está activo en el panel."
+
+msgid "Search commands"
+msgstr "Buscar comandos"
+
+msgid "Search commands…"
+msgstr "Buscar comandos…"
+
+msgid "No commands available"
+msgstr "No hay comandos disponibles"
