@@ -170,7 +170,8 @@ export class MenuController {
                         }
                     }
                 };
-                restore(restored.menu);
+                this.restoringMenu = true;
+                try { restore(restored.menu); } finally { this.restoringMenu = false; }
             }
         } catch (_) {
             if (generation === this.generation && revision === this.revision) {
@@ -202,7 +203,7 @@ export class MenuController {
                     waiting.setSensitive(false);
                     item.menu.addMenuItem(waiting);
                     item.menu.connect('open-state-changed', (_, open) => {
-                        if (open && client === this.client) this.scheduleRefresh(this.generation);
+                        if (open && !this.restoringMenu && client === this.client) this.scheduleRefresh(this.generation);
                     });
                 }
             } else {
