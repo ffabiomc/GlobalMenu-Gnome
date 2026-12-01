@@ -26,9 +26,10 @@ export class AtspiMenu {
                 }));
         const client = new AtspiMenu(bus, pid);
         const cancellation = cancel.connect(() => client.cancel.cancel());
-        const timeout = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 4000, () => {
+        let timeout = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 4000, () => {
+            timeout = 0;
             client.cancel.cancel();
-            return GLib.SOURCE_CONTINUE;
+            return GLib.SOURCE_REMOVE;
         });
         try {
             const [apps] = await client.query(['org.a11y.atspi.Registry', '/org/a11y/atspi/accessible/root'], 'Accessible', 'GetChildren');
@@ -71,7 +72,7 @@ export class AtspiMenu {
                 }
             }
         } catch (e) { client.destroy(); throw e; }
-        finally { GLib.source_remove(timeout); if (cancellation) cancel.disconnect(cancellation); }
+        finally { if (timeout) GLib.source_remove(timeout); if (cancellation) cancel.disconnect(cancellation); }
         client.destroy();
         return null;
     }
@@ -97,7 +98,7 @@ export class AtspiMenu {
             const [ref, depth] = queue.shift();
             const [role] = await this.query(ref, 'Accessible', 'GetRoleName');
             if (role === 'menu bar') { bars.push(ref); continue; } // ATSPI_ROLE_MENU_BAR
-            if (depth >= 3 || !['frame', 'dialog', 'window', 'panel', 'filler', 'tool bar'].includes(role)) continue;
+            if (depth >= 5 || !['frame', 'dialog', 'window', 'panel', 'filler', 'tool bar', 'section', 'grouping', 'application', 'document web', 'embedded'].includes(role)) continue;
             const [children] = await this.query(ref, 'Accessible', 'GetChildren');
             for (const child of children.slice(0, 24))
                 if (child[0] === this.root[0]) queue.push([child, depth + 1]);
@@ -105,9 +106,10 @@ export class AtspiMenu {
         return global.display.focus_window === this.window ? bars : [];
     }
     async layout() {
-        const timeout = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 4000, () => {
+        let timeout = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 4000, () => {
+            timeout = 0;
             this.cancel.cancel();
-            return GLib.SOURCE_CONTINUE;
+            return GLib.SOURCE_REMOVE;
         });
         try {
         const bars = await this.discoverBars();
@@ -165,7 +167,7 @@ export class AtspiMenu {
             }
         }
         return [0, {}, global.display.focus_window === this.window && !this.cancel.is_cancelled() ? children : []];
-        } finally { GLib.source_remove(timeout); }
+        } finally { if (timeout) GLib.source_remove(timeout); }
     }
     watch(callback) {
         // Refresh on menu opening is handled by the controller; no global event subscription.
