@@ -4,20 +4,30 @@ on:
     tags:
       - 'v*'
   workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publish experimental release from main'
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
   build:
+    outputs:
+      version: ${{ steps.package.outputs.version }}
     runs-on: ubuntu-latest
     container: fedora:45
     steps:
       - run: dnf install -y git nodejs gettext glib2 rpm-build zip tar gzip findutils
       - uses: actions/checkout@v4
       - name: Validate and package
+        id: package
         shell: bash
         run: |
           set -euo pipefail
           version="$(sed -n 's/^Version: *//p' packaging/globalmenu-gnome.spec)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           if [[ "$GITHUB_REF_TYPE" == tag ]]; then
             [[ "$GITHUB_REF_NAME" == "v$version" ]]
           fi
@@ -43,7 +53,10 @@ jobs:
           name: release-packages
           path: dist/
   publish:
-    if: github.ref_type == 'tag'
+    if: github.ref_type == 'tag' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish)
+    concurrency:
+      group: experimental-release
+      cancel-in-progress: false
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -56,5 +69,12 @@ jobs:
       - name: Publish prerelease
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
         run: |
-          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --title "GlobalMenu GNOME $GITHUB_REF_NAME" --notes "Experimental build. GNOME Shell runtime compatibility is not yet certified."
+          set -euo pipefail
+          tag="v$VERSION"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release already exists; refusing to overwrite published binaries.'
+            exit 1
+          fi
+          gh release create "$tag" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "GlobalMenu GNOME $tag" --notes "Experimental build. GNOME Shell runtime compatibility is not yet certified."
