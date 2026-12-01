@@ -1,0 +1,101 @@
+msgid ""
+msgstr ""
+"Language: el\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "System menu"
+msgstr "Μενού συστήματος"
+
+msgid "About this computer"
+msgstr "Σχετικά με αυτόν τον υπολογιστή"
+
+msgid "Settings"
+msgstr "Ρυθμίσεις"
+
+msgid "Software"
+msgstr "Λογισμικό"
+
+msgid "Lock screen"
+msgstr "Κλείδωμα οθόνης"
+
+msgid "Suspend"
+msgstr "Αναστολή"
+
+msgid "Restart…"
+msgstr "Επανεκκίνηση…"
+
+msgid "Power off…"
+msgstr "Τερματισμός…"
+
+msgid "Log out…"
+msgstr "Αποσύνδεση…"
+
+msgid "Application menu"
+msgstr "Μενού εφαρμογής"
+
+msgid "Desktop"
+msgstr "Επιφάνεια εργασίας"
+
+msgid "Application unavailable"
+msgstr "Η εφαρμογή δεν είναι διαθέσιμη"
+
+msgid "Unable to open application"
+msgstr "Αδυναμία ανοίγματος εφαρμογής"
+
+msgid "Activities"
+msgstr "Δραστηριότητες"
+
+msgid "New window"
+msgstr "Νέο παράθυρο"
+
+msgid "Minimize window"
+msgstr "Ελαχιστοποίηση παραθύρου"
+
+msgid "Close window"
+msgstr "Κλείσιμο παραθύρου"
+
+msgid "Appearance"
+msgstr "Εμφάνιση"
+
+msgid "Panel visibility"
+msgstr "Ορατότητα πίνακα"
+
+msgid "Show distribution logo and system menu"
+msgstr "Εμφάνιση λογότυπου διανομής και μενού συστήματος"
+
+msgid "Show active application name"
+msgstr "Εμφάνιση ονόματος ενεργής εφαρμογής"
+
+msgid "Show command search"
+msgstr "Εμφάνιση αναζήτησης εντολών"
+
+msgid "Show application menus"
+msgstr "Εμφάνιση μενού εφαρμογών"
+
+msgid "Restore default settings"
+msgstr "Επαναφορά προεπιλεγμένων ρυθμίσεων"
+
+msgid "Reset"
+msgstr "Επαναφορά"
+
+msgid "Compatibility"
+msgstr "Συμβατότητα"
+
+msgid "Experimental providers"
+msgstr "Πειραματικοί πάροχοι"
+
+msgid "Accessibility menu discovery"
+msgstr "Εντοπισμός μενού μέσω προσβασιμότητας"
+
+msgid "Reserved for experimental AT-SPI support. Not yet active in the panel."
+msgstr "Προορίζεται για πειραματική υποστήριξη AT-SPI. Δεν είναι ακόμη ενεργό στον πίνακα."
+
+msgid "Search commands"
+msgstr "Αναζήτηση εντολών"
+
+msgid "Search commands…"
+msgstr "Αναζήτηση εντολών…"
+
+msgid "No commands available"
+msgstr "Δεν υπάρχουν διαθέσιμες εντολές"
