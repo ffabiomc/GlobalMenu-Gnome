@@ -193,9 +193,9 @@ export class MenuController {
             const ownActors = new Set(this.buttons.map(button => button.container ?? button));
             const occupied = (leftBox?.get_children() ?? []).filter(actor => actor.visible && !ownActors.has(actor))
                 .reduce((sum, actor) => sum + actor.get_preferred_width(-1)[1], 0);
-            const expanded = this.clockRight && centerEmpty;
-            const theoretical = expanded ? panelWidth - rightWidth : width * 0.43;
-            const available = Math.max(0, (expanded ? theoretical : Math.min(theoretical, allocated > 1 ? allocated : theoretical)) - Math.max(occupied, appWidth) - 16);
+            const panelExpanded = this.clockRight && centerEmpty;
+            const theoretical = panelExpanded ? panelWidth - rightWidth : width * 0.43;
+            const available = Math.max(0, (panelExpanded ? theoretical : Math.min(theoretical, allocated > 1 ? allocated : theoretical)) - Math.max(occupied, appWidth) - 16);
             let used = 0;
             const limit = 24;
             const budget = {remaining: 2500};
