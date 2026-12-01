@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Gio from 'gi://Gio';
+import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
 import Shell from 'gi://Shell';
@@ -43,6 +44,7 @@ export class MenuController {
         this.pending = new Gio.Cancellable();
         try {
             let client = null;
+            let initialRoot = null;
             const pending = this.pending;
             const appId = Shell.WindowTracker.get_default().get_window_app(window)?.get_id();
             for (const provider of providerOrder(appId, this.settings.get_boolean('experimental-atspi'))) {
@@ -51,24 +53,37 @@ export class MenuController {
                     client = provider === 'gtk' ? GtkMenu.forWindow(window) :
                         provider === 'dbusmenu' ? await DBusMenu.forWindow(window, pending) :
                         await AtspiMenu.forWindow(window, pending);
+                    if (client) {
+                        initialRoot = await client.layout();
+                        if (generation !== this.generation || pending.is_cancelled()) {
+                            client.destroy();
+                            return;
+                        }
+                        if ((initialRoot?.[2] ?? []).some(raw => {
+                            const [, props, children] = unpack(raw);
+                            return unpack(props.visible) !== false && label(props) && children?.length;
+                        })) break;
+                    }
                 } catch (_) { /* Try next provider when unavailable. */ }
-                if (client) break;
+                client?.destroy();
+                client = null;
+                initialRoot = null;
             }
             if (generation !== this.generation) { client?.destroy(); return; }
             if (!client) return;
             this.client = client;
             client.watch(() => this.refresh(generation));
-            await this.refresh(generation);
+            await this.refresh(generation, initialRoot);
         } catch (_) {
             // Missing registrar or unsupported application: keep window controls.
         }
     }
-    async refresh(generation) {
+    async refresh(generation, initialRoot = null) {
         const client = this.client;
         if (!client || generation !== this.generation) return;
         const revision = ++this.revision;
         try {
-            const root = await client.layout();
+            const root = initialRoot ?? await client.layout();
             if (generation !== this.generation || revision !== this.revision) return;
             this.clearButtons();
             this.hud.setModel(root, id => {
@@ -76,11 +91,28 @@ export class MenuController {
                     client.activate(id).catch(() => {});
             });
             let count = 0;
+            let overflow = null;
+            const limit = Math.max(2, Math.min(7, Math.floor((Main.layoutManager.primaryMonitor?.width ?? 1024) / 220)));
             const budget = {remaining: 500};
             for (const raw of root[2] ?? []) {
                 const [id, props, children] = unpack(raw);
                 if (unpack(props.visible) === false || !label(props) || !children?.length) continue;
                 if (count >= 24) break;
+                if (count >= limit) {
+                    if (!overflow) {
+                        overflow = new PanelMenu.Button(0, _('More menus'), false);
+                        this.buttons.push(overflow);
+                        overflow.add_child(new St.Icon({icon_name: 'view-more-symbolic', style_class: 'system-status-icon'}));
+                        Main.panel.addToStatusArea(this.uuid + '-overflow', overflow, 2 + limit, 'left');
+                        this.settings.bind('show-menus', overflow, 'visible', Gio.SettingsBindFlags.GET);
+                    }
+                    const submenu = new PopupMenu.PopupSubMenuMenuItem(label(props));
+                    this.populate(submenu.menu, children, client, budget, 0, revision);
+                    submenu.setSensitive(unpack(props.enabled) !== false);
+                    overflow.menu.addMenuItem(submenu);
+                    count++;
+                    continue;
+                }
                 const button = new PanelMenu.Button(0, label(props), false);
                 this.buttons.push(button);
                 this.settings.bind('show-menus', button, 'visible', Gio.SettingsBindFlags.GET);
@@ -89,6 +121,11 @@ export class MenuController {
                 button.reactive = unpack(props.enabled) !== false;
                 this.populate(button.menu, children, client, budget, 0, revision);
                 Main.panel.addToStatusArea(this.uuid + '-menu-' + count, button, 2 + count, 'left');
+                button.connect('enter-event', () => {
+                    if (button.visible && button.reactive && this.buttons.some(other => other !== button && other.menu.isOpen))
+                        button.menu.open();
+                    return Clutter.EVENT_PROPAGATE;
+                });
                 count++;
             }
         } catch (_) {
