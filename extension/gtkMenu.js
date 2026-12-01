@@ -74,7 +74,12 @@ export class GtkMenu {
                 const section = model.get_item_link(i, 'section');
                 if (section) {
                     const children = visit(section, depth + 1, path + '/' + i + 's');
-                    if (children.length && result.length) result.push([this.nextId++, {type: 'separator'}, []]);
+                    if (children.length && result.length) {
+                        const separatorPath = path + '/' + i + ':separator';
+                        activePaths.add(separatorPath);
+                        if (!this.ids.has(separatorPath)) this.ids.set(separatorPath, this.nextId++);
+                        result.push([this.ids.get(separatorPath), {type: 'separator'}, []]);
+                    }
                     result.push(...children);
                     continue;
                 }
