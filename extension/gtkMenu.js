@@ -1,25 +1,30 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import {discoverLibreOffice} from './gtkDiscovery.js';
 const unpack = v => v?.deepUnpack ? v.deepUnpack() : v;
 
 export class GtkMenu {
-    static forWindow(window) {
+    static async forWindow(window, cancel, appId) {
         const name = window.get_gtk_unique_bus_name?.();
         const path = window.get_gtk_menubar_object_path?.();
-        if (!name || !path) return null;
-        return new GtkMenu(name, path, window);
+        if (name && path) return new GtkMenu(name, path, window);
+        if (!/libreoffice/i.test(appId ?? '')) return null;
+        const found = await discoverLibreOffice(window, cancel);
+        return found ? new GtkMenu(found.name, found.path, window, found.base) : null;
     }
-    constructor(name, path, window) {
+    constructor(name, path, window, base = null) {
         this.window = window;
         this.nextId = 1;
         this.model = Gio.DBusMenuModel.get(Gio.DBus.session, name, path);
         this.groups = new Map();
         for (const [prefix, path] of [
-            ['app', window.get_gtk_application_object_path?.()],
-            ['win', window.get_gtk_window_object_path?.()],
+            ['app', base ?? window.get_gtk_application_object_path?.()],
+            ['win', base ?? window.get_gtk_window_object_path?.()],
         ]) {
             if (path) this.groups.set(prefix, Gio.DBusActionGroup.get(Gio.DBus.session, name, path));
         }
+        for (const group of this.groups.values()) group.list_actions();
         this.connections = [];
         this.commands = new Map();
         this.callback = null;
@@ -31,6 +36,18 @@ export class GtkMenu {
         for (const group of this.groups.values())
             for (const signal of ['action-added', 'action-removed', 'action-enabled-changed', 'action-state-changed'])
                 this.connections.push([group, group.connect(signal, () => this.callback?.())]);
+    }
+    async initialLayout(cancel) {
+        // GDBusMenuModel loads asynchronously, including linked submenus.
+        for (let i = 0; i < 15; i++) {
+            if (cancel.is_cancelled()) return [0, {}, []];
+            const root = await this.layout();
+            if (root[2].some(item => item[2]?.length)) return root;
+            await new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, 100, () => {
+                resolve(); return GLib.SOURCE_REMOVE;
+            }));
+        }
+        return this.layout();
     }
     async layout() {
         if (this.closed) return [0, {}, []];
