@@ -45,6 +45,7 @@ export class MenuController {
         try {
             let client = null;
             let initialRoot = null;
+            let selectedProvider = null;
             const pending = this.pending;
             const appId = Shell.WindowTracker.get_default().get_window_app(window)?.get_id();
             for (const provider of providerOrder(appId, this.settings.get_boolean('experimental-atspi'))) {
@@ -62,7 +63,7 @@ export class MenuController {
                         if ((initialRoot?.[2] ?? []).some(raw => {
                             const [, props, children] = unpack(raw);
                             return unpack(props.visible) !== false && label(props) && children?.length;
-                        })) break;
+                        })) { selectedProvider = provider; break; }
                     }
                 } catch (_) { /* Try next provider when unavailable. */ }
                 client?.destroy();
@@ -70,11 +71,16 @@ export class MenuController {
                 initialRoot = null;
             }
             if (generation !== this.generation) { client?.destroy(); return; }
-            if (!client) return;
+            if (!client) {
+                console.debug('[GlobalMenu] No compatible menu provider');
+                return;
+            }
+            console.debug(`[GlobalMenu] Selected provider: ${selectedProvider}`);
             this.client = client;
             client.watch(() => this.refresh(generation));
             await this.refresh(generation, initialRoot);
         } catch (_) {
+            console.debug('[GlobalMenu] Menu discovery failed');
             // Missing registrar or unsupported application: keep window controls.
         }
     }
@@ -130,6 +136,7 @@ export class MenuController {
             }
         } catch (_) {
             if (generation === this.generation && revision === this.revision) {
+                console.debug('[GlobalMenu] Menu refresh failed');
                 this.clearButtons();
                 this.hud.setModel(null, () => {});
             }
