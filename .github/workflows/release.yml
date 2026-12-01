@@ -1,0 +1,59 @@
+name: Experimental release
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: fedora:45
+    steps:
+      - run: dnf install -y git nodejs gettext glib2 rpm-build zip tar gzip findutils
+      - uses: actions/checkout@v4
+      - name: Validate and package
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="$(sed -n 's/^Version: *//p' packaging/globalmenu-gnome.spec)"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            [[ "$GITHUB_REF_NAME" == "v$version" ]]
+          fi
+          find extension -name '*.js' -print0 | while IFS= read -r -d '' file; do
+            node --input-type=module --check < "$file"
+          done
+          node --test tests/*.test.mjs
+          mkdir -p dist /tmp/rpmbuild/{SOURCES,SPECS,BUILD,BUILDROOT,RPMS,SRPMS}
+          tar --transform="s,^,globalmenu-gnome-$version/," -czf "/tmp/rpmbuild/SOURCES/globalmenu-gnome-$version.tar.gz" extension po
+          rpmbuild -bb --define "_topdir /tmp/rpmbuild" packaging/globalmenu-gnome.spec
+          cp /tmp/rpmbuild/RPMS/noarch/*.rpm dist/
+          glib-compile-schemas --strict extension/schemas
+          for file in po/*.po; do
+            lang="$(basename "$file" .po)"
+            mkdir -p "extension/locale/$lang/LC_MESSAGES"
+            msgfmt --check -o "extension/locale/$lang/LC_MESSAGES/globalmenu@ffabiomc.github.io.mo" "$file"
+          done
+          (cd extension && zip -r "../dist/globalmenu-gnome-$version.zip" .)
+          (cd dist && sha256sum *.rpm *.zip > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-packages
+          path: dist/
+  publish:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-packages
+          path: dist
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --title "GlobalMenu GNOME $GITHUB_REF_NAME" --notes "Experimental build. GNOME Shell runtime compatibility is not yet certified."
