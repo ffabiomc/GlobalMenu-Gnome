@@ -1,0 +1,39 @@
+name: Validate extension
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate JavaScript syntax
+        run: |
+          find extension -name '*.js' -print0 | while IFS= read -r -d '' file; do
+            node --input-type=module --check < "$file" || exit 1
+          done
+      - name: Validate metadata
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          m = json.loads(Path('extension/metadata.json').read_text())
+          assert m['uuid'] == 'globalmenu@ffabiomc.github.io'
+          assert '51' in m['shell-version']
+          assert Path('extension/extension.js').is_file()
+          PY
+      - name: Build ZIP
+        run: |
+          mkdir -p dist
+          cd extension
+          zip -r ../dist/globalmenu-gnome.zip .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: globalmenu-gnome-${{ github.run_number }}
+          path: dist/*.zip
