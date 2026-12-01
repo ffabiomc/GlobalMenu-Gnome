@@ -105,6 +105,14 @@ export class MenuController {
             return GLib.SOURCE_REMOVE;
         });
     }
+    refreshGtkState(client, revision) {
+        if (!client.stableIds || client !== this.client || revision !== this.revision) return;
+        if (this.refreshSource) {
+            GLib.source_remove(this.refreshSource);
+            this.refreshSource = 0;
+        }
+        this.refresh(this.generation);
+    }
     constrainMenu(menu) {
         // Keep GNOME's native submenu scrolling and keyboard navigation.
         menu.actor.add_style_class_name('globalmenu-popup');
@@ -196,6 +204,7 @@ export class MenuController {
                     submenu.menu.connect('open-state-changed', (_, open) => {
                         if (!this.rebuildingMenus && !this.restoringMenu && client === this.client && revision === this.revision)
                             client.setSubmenuOpen?.(id, open);
+                        if (open && !this.rebuildingMenus && !this.restoringMenu) this.refreshGtkState(client, revision);
                     });
                     submenu.setSensitive(unpack(props.enabled) !== false);
                     overflow.menu.addMenuItem(submenu);
@@ -216,6 +225,9 @@ export class MenuController {
                 button.reactive = unpack(props.enabled) !== false;
                 this.populate(button.menu, children, client, budget, 0, revision, [label(props)]);
                 Main.panel.addToStatusArea(this.uuid + '-menu-' + count, button, 2 + count, 'left');
+                button.menu.connect('open-state-changed', (_, open) => {
+                    if (open && !this.rebuildingMenus && !this.restoringMenu) this.refreshGtkState(client, revision);
+                });
                 button.connect('enter-event', () => {
                     if (button.visible && button.reactive && this.buttons.some(other => other !== button && other.menu.isOpen))
                         button.menu.open();
@@ -347,6 +359,7 @@ export class MenuController {
                 item.menu.connect('open-state-changed', (_, open) => {
                     if (!this.rebuildingMenus && !this.restoringMenu && client === this.client && revision === this.revision)
                         client.setSubmenuOpen?.(id, open);
+                    if (open && !this.rebuildingMenus && !this.restoringMenu) this.refreshGtkState(client, revision);
                 });
                 if (!nested?.length) {
                     const waiting = new PopupMenu.PopupMenuItem('…');
