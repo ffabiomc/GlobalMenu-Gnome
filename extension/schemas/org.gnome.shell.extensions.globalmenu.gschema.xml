@@ -10,6 +10,6 @@
     <key name="show-hud" type="b"><default>true</default><summary>Show command search</summary></key>
     <key name="show-menus" type="b"><default>true</default><summary>Show application menus</summary></key>
     <key name="hud-shortcut" type="as"><default>['&lt;Super&gt;&lt;Shift&gt;space']</default><summary>Command search shortcut</summary></key>
-    <key name="experimental-native-hide" type="b"><default>false</default><summary>Experimental native menu hiding</summary></key>
+    <key name="experimental-native-hide" type="b"><default>true</default><summary>Experimental native menu hiding</summary></key>
   </schema>
 </schemalist>
