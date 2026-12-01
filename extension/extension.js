@@ -11,6 +11,7 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
 
+import {Registrar} from './registrar.js';
 import {MenuController} from './menuController.js';
 
 export default class GlobalMenu extends Extension {
@@ -20,7 +21,7 @@ export default class GlobalMenu extends Extension {
             const id = GLib.get_os_info('ID') || '';
             const logo = GLib.get_os_info('LOGO');
             const names = [logo, id && 'distributor-logo-' + id, 'distributor-logo', 'computer-symbolic'].filter(Boolean);
-            this._system.add_child(new St.Icon({gicon: Gio.ThemedIcon.new_from_names(names), style_class: 'system-status-icon'}));
+            this._system.add_child(new St.Icon({gicon: Gio.ThemedIcon.new_from_names(names), style_class: 'system-status-icon', icon_size: 22}));
             Main.panel.addToStatusArea(this.uuid + '-system', this._system, 0, 'left');
             this._system.menu.addAction(_('About this computer'), () => this._launch('gnome-control-center.desktop', ['info-overview']));
             this._system.menu.addAction(_('Settings'), () => this._launch('gnome-control-center.desktop'));
@@ -44,6 +45,7 @@ export default class GlobalMenu extends Extension {
             Main.panel.addToStatusArea(this.uuid, this._button, 1, 'left');
             this._settings = this.getSettings('org.gnome.shell.extensions.globalmenu');
             this._menus = new MenuController(this.uuid, this._settings);
+            this._registrar = new Registrar(() => this._menus?.focus(global.display.focus_window));
             this._settings.bind('show-system', this._system, 'visible', Gio.SettingsBindFlags.GET);
             this._settings.bind('show-app', this._button, 'visible', Gio.SettingsBindFlags.GET);
             Main.wm.addKeybinding('hud-shortcut', this._settings, Meta.KeyBindingFlags.NONE,
@@ -95,6 +97,8 @@ export default class GlobalMenu extends Extension {
         this._shortcutRegistered = false;
         if (this._providerSignal) this._settings.disconnect(this._providerSignal);
         this._providerSignal = 0;
+        this._registrar?.destroy();
+        this._registrar = null;
         this._menus?.destroy();
         this._menus = null;
         this._settings = null;
