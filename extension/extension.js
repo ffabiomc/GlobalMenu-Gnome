@@ -68,6 +68,15 @@ export default class GlobalMenu extends Extension {
             this._shortcutRegistered = true;
             this._providerSignal = this._settings.connect('changed::experimental-atspi', () => this._refresh());
             this._focusSignal = global.display.connect('notify::focus-window', () => this._refresh());
+            this._monitorSignal = Main.layoutManager.connect('monitors-changed', () => {
+                if (this._monitorRefresh) GLib.source_remove(this._monitorRefresh);
+                this._monitorRefresh = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 200, () => {
+                    this._monitorRefresh = 0;
+                    Main.panel.queue_relayout();
+                    this._refresh();
+                    return GLib.SOURCE_REMOVE;
+                });
+            });
             this._refresh();
         } catch (error) {
             this.disable();
@@ -133,6 +142,10 @@ export default class GlobalMenu extends Extension {
         this._button.menu.addAction(_('Close window'), () => { if (live()) window.delete(global.get_current_time()); });
     }
     disable() {
+        if (this._monitorSignal) Main.layoutManager.disconnect(this._monitorSignal);
+        this._monitorSignal = 0;
+        if (this._monitorRefresh) GLib.source_remove(this._monitorRefresh);
+        this._monitorRefresh = 0;
         this._panelInjection?.clear();
         this._panelInjection = null;
         Main.panel.queue_relayout();
