@@ -1,0 +1,10 @@
+{
+  "uuid": "globalmenu@ffabiomc.github.io",
+  "name": "GlobalMenu GNOME",
+  "description": "macOS-inspired application menu for GNOME Shell",
+  "shell-version": [
+    "51"
+  ],
+  "url": "https://github.com/ffabiomc/GlobalMenu-Gnome",
+  "gettext-domain": "globalmenu@ffabiomc.github.io"
+}
