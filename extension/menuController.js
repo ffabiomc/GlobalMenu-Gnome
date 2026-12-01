@@ -177,14 +177,17 @@ export class MenuController {
             const width = Main.layoutManager.primaryMonitor?.width ?? 1024;
             const appWidth = this.appButton?.visible ? this.appButton.get_preferred_width(-1)[1] : 0;
             const rightWidth = Main.panel._rightBox?.get_preferred_width(-1)[1] ?? 0;
-            const centerWidth = Main.panel._centerBox?.get_preferred_width(-1)[1] ?? 0;
+            const center = Main.panel._centerBox;
+            const centerEmpty = !(center?.get_children() ?? []).some(actor => actor.visible);
+            const panelWidth = Main.panel.get_width() || width;
             const leftBox = Main.panel._leftBox;
             const allocated = leftBox?.get_width() ?? 0;
             const ownActors = new Set(this.buttons.map(button => button.container ?? button));
             const occupied = (leftBox?.get_children() ?? []).filter(actor => actor.visible && !ownActors.has(actor))
                 .reduce((sum, actor) => sum + actor.get_preferred_width(-1)[1], 0);
-            const theoretical = this.clockRight && centerWidth <= 1 ? width - rightWidth - 48 : width * 0.43;
-            const available = Math.max(0, (this.clockRight && centerWidth <= 1 ? theoretical : Math.min(theoretical, allocated > 1 ? allocated : theoretical)) - Math.max(occupied, appWidth) - 32);
+            const expanded = this.clockRight && centerEmpty;
+            const theoretical = expanded ? panelWidth - rightWidth : width * 0.43;
+            const available = Math.max(0, (expanded ? theoretical : Math.min(theoretical, allocated > 1 ? allocated : theoretical)) - Math.max(occupied, appWidth) - 16);
             let used = 0;
             const limit = 24;
             const budget = {remaining: 2500};
