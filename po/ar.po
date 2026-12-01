@@ -88,8 +88,6 @@ msgstr "الموفرون التجريبيون"
 msgid "Accessibility menu discovery"
 msgstr "اكتشاف القوائم عبر إمكانية الوصول"
 
-msgid "Reserved for experimental AT-SPI support. Not yet active in the panel."
-msgstr "مخصص لدعم AT-SPI التجريبي. غير نشط في الشريط بعد."
 
 msgid "Search commands"
 msgstr "البحث عن الأوامر"
@@ -99,3 +97,12 @@ msgstr "البحث عن الأوامر…"
 
 msgid "No commands available"
 msgstr "لا توجد أوامر متاحة"
+
+msgid "Command search shortcut"
+msgstr "اختصار البحث عن الأوامر"
+
+msgid "Experimental AT-SPI fallback for applications without native menu providers."
+msgstr "بديل AT-SPI تجريبي للتطبيقات التي لا توفر قوائم أصلية."
+
+msgid "More menus"
+msgstr "المزيد من القوائم"
