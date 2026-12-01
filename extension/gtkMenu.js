@@ -44,11 +44,13 @@ export class GtkMenu {
     }
     async initialLayout(cancel) {
         // GDBusMenuModel loads asynchronously, including linked submenus.
-        for (let i = 0; i < 15; i++) {
+        for (let i = 0; i < 30; i++) {
             if (cancel.is_cancelled()) return [0, {}, []];
             const root = await this.layout();
-            if (root[2].some(item => item[2]?.length) && !this.loadingLinks) return root;
-            await new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, 100, () => {
+            // Lazy submenus may remain empty until opened; do not wait for all of them.
+            if (root[2].some(item => item[2]?.length) && this.commands.size > 0 &&
+                (!this.loadingLinks || i >= 4)) return root;
+            await new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, 50, () => {
                 resolve(); return GLib.SOURCE_REMOVE;
             }));
         }
