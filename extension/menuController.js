@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
 import {gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import St from 'gi://St';
 import Clutter from 'gi://Clutter';
@@ -27,6 +28,7 @@ export class MenuController {
     }
     clear() {
         this.generation++;
+        if (this.refreshSource) { GLib.source_remove(this.refreshSource); this.refreshSource = 0; }
         this.hud.setModel(null, () => {});
         this.pending?.cancel();
         this.client?.destroy();
@@ -77,12 +79,20 @@ export class MenuController {
             }
             console.log(`[GlobalMenu] Selected provider: ${selectedProvider}`);
             this.client = client;
-            client.watch(() => this.refresh(generation));
+            client.watch(() => this.scheduleRefresh(generation));
             await this.refresh(generation, initialRoot);
         } catch (_) {
             console.debug('[GlobalMenu] Menu discovery failed');
             // Missing registrar or unsupported application: keep window controls.
         }
+    }
+    scheduleRefresh(generation) {
+        if (generation !== this.generation || this.refreshSource) return;
+        this.refreshSource = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 100, () => {
+            this.refreshSource = 0;
+            this.refresh(generation);
+            return GLib.SOURCE_REMOVE;
+        });
     }
     async refresh(generation, initialRoot = null) {
         const client = this.client;
@@ -91,6 +101,18 @@ export class MenuController {
         try {
             const root = initialRoot ?? await client.layout();
             if (generation !== this.generation || revision !== this.revision) return;
+            const opened = this.buttons.find(button => button.menu.isOpen);
+            const openKey = opened?.globalMenuKey;
+            const expanded = new Set();
+            const collect = menu => {
+                for (const item of menu._getMenuItems()) {
+                    if (item.menu?.isOpen && item.globalMenuPath) {
+                        expanded.add(item.globalMenuPath);
+                        collect(item.menu);
+                    }
+                }
+            };
+            if (opened) collect(opened.menu);
             this.clearButtons();
             this.hud.setModel(root, id => {
                 if (client === this.client && generation === this.generation && revision === this.revision)
@@ -108,12 +130,14 @@ export class MenuController {
                     if (!overflow) {
                         overflow = new PanelMenu.Button(0, _('More menus'), false);
                         this.buttons.push(overflow);
+                        overflow.globalMenuKey = 'overflow';
                         overflow.add_child(new St.Icon({icon_name: 'view-more-symbolic', style_class: 'system-status-icon'}));
                         Main.panel.addToStatusArea(this.uuid + '-overflow', overflow, 2 + limit, 'left');
                         this.settings.bind('show-menus', overflow, 'visible', Gio.SettingsBindFlags.GET);
                     }
                     const submenu = new PopupMenu.PopupSubMenuMenuItem(label(props));
-                    this.populate(submenu.menu, children, client, budget, 0, revision);
+                    submenu.globalMenuPath = JSON.stringify([label(props)]);
+                    this.populate(submenu.menu, children, client, budget, 0, revision, [label(props)]);
                     submenu.setSensitive(unpack(props.enabled) !== false);
                     overflow.menu.addMenuItem(submenu);
                     count++;
@@ -121,11 +145,12 @@ export class MenuController {
                 }
                 const button = new PanelMenu.Button(0, label(props), false);
                 this.buttons.push(button);
+                button.globalMenuKey = label(props);
                 this.settings.bind('show-menus', button, 'visible', Gio.SettingsBindFlags.GET);
                 button.add_style_class_name('globalmenu-panel-button');
                 button.add_child(new St.Label({text: label(props), y_align: Clutter.ActorAlign.CENTER, style_class: 'globalmenu-menu-title'}));
                 button.reactive = unpack(props.enabled) !== false;
-                this.populate(button.menu, children, client, budget, 0, revision);
+                this.populate(button.menu, children, client, budget, 0, revision, [label(props)]);
                 Main.panel.addToStatusArea(this.uuid + '-menu-' + count, button, 2 + count, 'left');
                 button.connect('enter-event', () => {
                     if (button.visible && button.reactive && this.buttons.some(other => other !== button && other.menu.isOpen))
@@ -133,6 +158,19 @@ export class MenuController {
                     return Clutter.EVENT_PROPAGATE;
                 });
                 count++;
+            }
+            const restored = this.buttons.find(button => button.globalMenuKey === openKey && button.visible);
+            if (restored) {
+                restored.menu.open();
+                const restore = menu => {
+                    for (const item of menu._getMenuItems()) {
+                        if (item.menu && expanded.has(item.globalMenuPath)) {
+                            item.menu.open();
+                            restore(item.menu);
+                        }
+                    }
+                };
+                restore(restored.menu);
             }
         } catch (_) {
             if (generation === this.generation && revision === this.revision) {
@@ -142,7 +180,7 @@ export class MenuController {
             }
         }
     }
-    populate(menu, children, client, budget, depth, revision) {
+    populate(menu, children, client, budget, depth, revision, path = []) {
         if (depth >= 12) return;
         for (const raw of children) {
             if (--budget.remaining < 0) return;
@@ -157,14 +195,23 @@ export class MenuController {
             let item;
             if (nested?.length || unpack(props.submenu) === true) {
                 item = new PopupMenu.PopupSubMenuMenuItem(title);
-                this.populate(item.menu, nested, client, budget, depth + 1, revision);
+                item.globalMenuPath = JSON.stringify([...path, title]);
+                this.populate(item.menu, nested ?? [], client, budget, depth + 1, revision, [...path, title]);
+                if (!nested?.length) {
+                    const waiting = new PopupMenu.PopupMenuItem('…');
+                    waiting.setSensitive(false);
+                    item.menu.addMenuItem(waiting);
+                    item.menu.connect('open-state-changed', (_, open) => {
+                        if (open && client === this.client) this.scheduleRefresh(this.generation);
+                    });
+                }
             } else {
                 item = new PopupMenu.PopupMenuItem(title);
                 const shortcut = unpack(props.shortcut);
                 const first = Array.isArray(shortcut) ? unpack(shortcut[0]) : null;
                 const accelerator = unpack(props.accel);
                 const hint = Array.isArray(first) ? first.map(unpack).join('+') :
-                    typeof accelerator === 'string' ? accelerator.replace(/<([^>]+)>/g, '$1+') : '';
+                    typeof accelerator === 'string' ? accelerator.replace(/<([^>]+)>/g, '$1+').replace(/\bPrimary\+/gi, 'Ctrl+') : '';
                 if (hint && hint.length <= 80) {
                     item.label.x_expand = true;
                     item.add_child(new St.Label({text: hint, style_class: 'globalmenu-shortcut', y_align: Clutter.ActorAlign.CENTER}));
@@ -176,7 +223,7 @@ export class MenuController {
                     if (client === this.client && revision === this.revision) client.activate(id).catch(() => {});
                 });
             }
-            item.setSensitive(unpack(props.enabled) !== false && (!unpack(props.submenu) || !!nested?.length));
+            item.setSensitive(unpack(props.enabled) !== false);
             menu.addMenuItem(item);
         }
     }
