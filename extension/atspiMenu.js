@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
-import {hasState} from './atspiPolicy.js';
+import {hasState, canActivate} from './atspiPolicy.js';
 
 function call(bus, name, path, iface, method, args, cancel) {
     return new Promise((resolve, reject) => bus.call(name, path, iface, method,
@@ -67,6 +67,8 @@ export class AtspiMenu {
         this.pid = pid;
         this.cancel = new Gio.Cancellable();
         this.closed = false;
+        this.commands = new Map();
+        this.nextId = 0;
     }
     query(ref, iface, method, args = null) {
         return call(this.bus, ref[0], ref[1], 'org.a11y.atspi.' + iface, method, args, this.cancel);
@@ -92,7 +94,7 @@ export class AtspiMenu {
     async layout() {
         const bars = await this.discoverBars();
         let budget = 100;
-        let id = 0;
+        this.commands.clear();
         const deadline = GLib.get_monotonic_time() + 2000000;
         const visit = async (ref, depth) => {
             if (depth > 5 || --budget < 0 || this.closed ||
@@ -100,7 +102,7 @@ export class AtspiMenu {
                 GLib.get_monotonic_time() > deadline ||
                 ref[0] !== this.root[0]) return null;
             const [role] = await this.query(ref, 'Accessible', 'GetRoleName');
-            if (role === 'separator') return [++id, {type: 'separator'}, []];
+            if (role === 'separator') return [++this.nextId, {type: 'separator'}, []];
             if (!['menu', 'menu item', 'check menu item', 'radio menu item'].includes(role)) return null;
             const [name] = await call(this.bus, ref[0], ref[1],
                 'org.freedesktop.DBus.Properties', 'Get',
@@ -112,6 +114,21 @@ export class AtspiMenu {
                 props['toggle-state'] = hasState(states, 4) ? 1 : 0;
             }
             const children = [];
+            const nodeId = ++this.nextId;
+            if (role === 'menu') props.enabled = true;
+            else {
+                try {
+                    const [actions] = await this.query(ref, 'Action', 'GetActions');
+                    const index = actions.findIndex(a => canActivate({
+                        sameWindow: global.display.focus_window === this.window,
+                        sameOwner: ref[0] === this.root[0], role, states, actionName: a[0],
+                    }));
+                    if (index >= 0) {
+                        props.enabled = true;
+                        this.commands.set(nodeId, {ref, index, name: actions[index][0]});
+                    }
+                } catch (_) { /* unsupported action */ }
+            }
             if (role === 'menu') {
                 const [refs] = await this.query(ref, 'Accessible', 'GetChildren');
                 for (const child of refs.slice(0, 32)) {
@@ -119,7 +136,7 @@ export class AtspiMenu {
                     if (node) children.push(node);
                 }
             }
-            return [++id, props, children];
+            return [nodeId, props, children];
         };
         const children = [];
         for (const bar of bars) {
@@ -131,9 +148,43 @@ export class AtspiMenu {
         }
         return [0, {}, global.display.focus_window === this.window ? children : []];
     }
+    watch(callback) {
+        // Refresh on menu opening is handled by the controller; no global event subscription.
+        this.callback = callback;
+    }
+    async activate(id) {
+        const command = this.commands.get(id);
+        const focused = () => !this.closed && global.display.focus_window === this.window;
+        if (!command || !focused()) return;
+        const {ref, index, name} = command;
+        const [role] = await this.query(ref, 'Accessible', 'GetRoleName');
+        const [states] = await this.query(ref, 'Accessible', 'GetState');
+        const [actions] = await this.query(ref, 'Action', 'GetActions');
+        if (actions[index]?.[0] !== name || !canActivate({
+            sameWindow: focused(), sameOwner: ref[0] === this.root[0],
+            role, states, actionName: name,
+        })) return;
+        // Revalidate ancestry against the originally matched window.
+        let current = ref;
+        let matched = false;
+        for (let depth = 0; depth < 12 && focused(); depth++) {
+            if (current[0] !== this.root[0]) return;
+            if (current[1] === this.windowRoot[1]) { matched = true; break; }
+            const [parent] = await call(this.bus, current[0], current[1],
+                'org.freedesktop.DBus.Properties', 'Get',
+                new GLib.Variant('(ss)', ['org.a11y.atspi.Accessible', 'Parent']), this.cancel);
+            current = parent?.deepUnpack ? parent.deepUnpack() : parent;
+            if (!current?.[1]) return;
+        }
+        if (!matched || !focused() || this.commands.get(id) !== command) return;
+        await this.query(ref, 'Action', 'DoAction', new GLib.Variant('(i)', [index]));
+        this.callback?.();
+    }
     destroy() {
         if (this.closed) return;
         this.closed = true;
+        this.commands.clear();
+        this.callback = null;
         this.cancel.cancel();
         this.bus.close(null, (bus, result) => {
             try { bus.close_finish(result); } catch (_) {}
