@@ -6,7 +6,7 @@ import Meta from 'gi://Meta';
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import Clutter from 'gi://Clutter';
-import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {Extension, InjectionManager, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
@@ -55,6 +55,7 @@ export default class GlobalMenu extends Extension {
                 right.insert_child_at_index(clock, 0);
                 this._menus.clockRight = true;
             }
+            if (this._menus.clockRight) this._expandPanel();
             // Do not advertise a registrar until native menu preservation is validated.
             this._registrar = null;
             this._settings.bind('show-system', this._system, 'visible', Gio.SettingsBindFlags.GET);
@@ -72,6 +73,36 @@ export default class GlobalMenu extends Extension {
             this.disable();
             throw error;
         }
+    }
+    _expandPanel() {
+        const panel = Main.panel;
+        const prototype = Object.getPrototypeOf(panel);
+        if (typeof prototype.vfunc_allocate !== 'function') return;
+        this._panelInjection = new InjectionManager();
+        this._panelInjection.overrideMethod(prototype, 'vfunc_allocate', original => function (box) {
+            const center = this._centerBox;
+            const left = this._leftBox;
+            const right = this._rightBox;
+            if (this !== panel || !center || !left || !right ||
+                center.get_preferred_width(-1)[1] > 1 ||
+                this.get_text_direction() === Clutter.TextDirection.RTL)
+                return original.call(this, box);
+            this.set_allocation(box);
+            const width = Math.max(0, box.x2 - box.x1);
+            const height = Math.max(0, box.y2 - box.y1);
+            const rightWidth = Math.min(width, Math.ceil(right.get_preferred_width(-1)[1]));
+            const boundary = width - rightWidth;
+            const allocate = (actor, x1, x2) => {
+                const childBox = new Clutter.ActorBox();
+                childBox.x1 = x1; childBox.x2 = x2;
+                childBox.y1 = 0; childBox.y2 = height;
+                actor.allocate(childBox);
+            };
+            allocate(left, 0, boundary);
+            allocate(center, boundary, boundary);
+            allocate(right, boundary, width);
+        });
+        panel.queue_relayout();
     }
     _launch(id, args = []) {
         try {
@@ -102,6 +133,9 @@ export default class GlobalMenu extends Extension {
         this._button.menu.addAction(_('Close window'), () => { if (live()) window.delete(global.get_current_time()); });
     }
     disable() {
+        this._panelInjection?.clear();
+        this._panelInjection = null;
+        Main.panel.queue_relayout();
         if (this._clock) {
             const {actor, parent, index} = this._clock;
             if (actor.get_parent() === Main.panel._rightBox) {
