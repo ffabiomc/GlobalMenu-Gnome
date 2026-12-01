@@ -203,12 +203,7 @@ export class MenuController {
             overflowProbe.destroy();
             const entries = (root[2] ?? []).map(unpack).filter(([, props, children]) =>
                 unpack(props.visible) !== false && label(props) && (children?.length || unpack(props.submenu) === true));
-            let used = 0;
-            const limit = 24;
-            const budget = {remaining: 2500};
-            for (const [id, props, children] of entries) {
-                if (unpack(props.visible) === false || !label(props) || (!children?.length && unpack(props.submenu) !== true)) continue;
-                // Once the direct button limit is reached, keep all remaining menus in overflow.
+            const widths = entries.map(([, props]) => {
                 const probe = new PanelMenu.Button(0, label(props), false);
                 const probeLabel = new St.Label({text: label(props), style_class: 'globalmenu-menu-title', y_align: Clutter.ActorAlign.CENTER});
                 probe.add_style_class_name('globalmenu-panel-button');
@@ -217,7 +212,17 @@ export class MenuController {
                 leftBox?.add_child(probe.container);
                 const estimated = Math.ceil(probe.container.get_preferred_width(-1)[1]);
                 probe.destroy();
-                const reserve = count < entries.length - 1 ? overflowWidth : 0;
+                return estimated;
+            });
+            const limit = 24;
+            const allFit = entries.length <= limit && widths.reduce((sum, width) => sum + width, 0) <= available;
+            let used = 0;
+            const budget = {remaining: 2500};
+            for (const [id, props, children] of entries) {
+                if (unpack(props.visible) === false || !label(props) || (!children?.length && unpack(props.submenu) !== true)) continue;
+                // Once the direct button limit is reached, keep all remaining menus in overflow.
+                const estimated = widths[count];
+                const reserve = !allFit && count < entries.length - 1 ? overflowWidth : 0;
                 if (overflow || count >= limit || used + estimated + reserve > available) {
                     if (!overflow) {
                         overflow = new PanelMenu.Button(0, _('More menus'), false);
