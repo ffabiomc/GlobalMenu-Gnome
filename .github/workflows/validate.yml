@@ -32,6 +32,15 @@ jobs:
         run: glib-compile-schemas --strict extension/schemas
       - name: Run unit tests
         run: node --test tests/*.test.mjs
+      - name: Compile translations
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gettext
+          for file in po/*.po; do
+            lang="$(basename "$file" .po)"
+            mkdir -p "extension/locale/$lang/LC_MESSAGES"
+            msgfmt --check -o "extension/locale/$lang/LC_MESSAGES/globalmenu@ffabiomc.github.io.mo" "$file"
+          done
       - name: Build ZIP
         run: |
           mkdir -p dist
