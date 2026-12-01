@@ -1,5 +1,7 @@
 .globalmenu-label { font-weight: bold; }
 
-.globalmenu-panel-button { -natural-hpadding: 7px; -minimum-hpadding: 3px; }
+.globalmenu-panel-button { -natural-hpadding: 5px; -minimum-hpadding: 2px; }
 .globalmenu-menu-title { font-weight: normal; }
-.globalmenu-shortcut { padding-left: 18px; font-size: 0.9em; }
+.globalmenu-shortcut { padding-left: 12px; font-size: 0.9em; }
+
+.globalmenu-popup .popup-menu-item { padding-top: 5px; padding-bottom: 5px; }
