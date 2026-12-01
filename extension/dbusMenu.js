@@ -1,0 +1,58 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+
+function call(bus, name, path, iface, method, params, cancellable) {
+    return new Promise((resolve, reject) => {
+        bus.call(name, path, iface, method, params, null,
+            Gio.DBusCallFlags.NO_AUTO_START, 3000, cancellable,
+            (connection, result) => {
+                try { resolve(connection.call_finish(result).deepUnpack()); }
+                catch (error) { reject(error); }
+            });
+    });
+}
+
+export class DBusMenu {
+    constructor(name, path) {
+        this.name = name;
+        this.path = path;
+        this.bus = Gio.DBus.session;
+        this.cancel = new Gio.Cancellable();
+        this.signals = [];
+    }
+    static async forWindow(window, cancellable) {
+        // Canonical registrar uses X11 window IDs, not Mutter internal IDs.
+        const match = /^0x([0-9a-f]+)(?:\s|$)/i.exec(window.get_description());
+        if (!match) return null;
+        const xid = Number.parseInt(match[1], 16);
+        if (!Number.isInteger(xid) || xid <= 0 || xid > 0xffffffff) return null;
+        const [name, path] = await call(Gio.DBus.session,
+            'com.canonical.AppMenu.Registrar', '/com/canonical/AppMenu/Registrar',
+            'com.canonical.AppMenu.Registrar', 'GetMenuForWindow',
+            new GLib.Variant('(u)', [xid]), cancellable);
+        return name && path ? new DBusMenu(name, path) : null;
+    }
+    async layout() {
+        const [, root] = await call(this.bus, this.name, this.path,
+            'com.canonical.dbusmenu', 'GetLayout',
+            new GLib.Variant('(iias)', [0, 5, []]), this.cancel);
+        return root;
+    }
+    async activate(id) {
+        await call(this.bus, this.name, this.path, 'com.canonical.dbusmenu',
+            'Event', new GLib.Variant('(isvu)', [id, 'clicked',
+                new GLib.Variant('i', 0), 0]), this.cancel);
+    }
+    watch(callback) {
+        for (const signal of ['LayoutUpdated', 'ItemsPropertiesUpdated'])
+            this.signals.push(this.bus.signal_subscribe(this.name,
+                'com.canonical.dbusmenu', signal, this.path, null,
+                Gio.DBusSignalFlags.NONE, callback));
+    }
+    destroy() {
+        this.cancel.cancel();
+        for (const id of this.signals) this.bus.signal_unsubscribe(id);
+        this.signals = [];
+    }
+}
