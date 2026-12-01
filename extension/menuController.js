@@ -30,6 +30,7 @@ export class MenuController {
     }
     clear() {
         this.generation++;
+        this.signature = null;
         if (this.refreshSource) { GLib.source_remove(this.refreshSource); this.refreshSource = 0; }
         this.hud.setModel(null, () => {});
         this.pending?.cancel();
@@ -112,10 +113,14 @@ export class MenuController {
     async refresh(generation, initialRoot = null) {
         const client = this.client;
         if (!client || generation !== this.generation) return;
-        const revision = ++this.revision;
+        const revision = this.revision + 1;
         try {
             const root = initialRoot ?? await client.layout();
-            if (generation !== this.generation || revision !== this.revision) return;
+            if (generation !== this.generation || client !== this.client) return;
+            const signature = JSON.stringify(root[2], (key, value) => Array.isArray(value) && value.length === 3 && typeof value[0] === 'number' && typeof value[1] === 'object' ? [0, value[1], value[2]] : value);
+            if (client.stableIds && signature === this.signature) return;
+            this.signature = signature;
+            this.revision = revision;
             const opened = this.buttons.find(button => button.menu.isOpen);
             const openKey = opened?.globalMenuKey;
             const expanded = new Set();
@@ -138,7 +143,7 @@ export class MenuController {
             let overflow = null;
             const width = Main.layoutManager.primaryMonitor?.width ?? 1024;
             const appWidth = this.appButton?.visible ? this.appButton.get_preferred_width(-1)[1] : 0;
-            const available = Math.max(0, width * 0.43 - appWidth - 100);
+            const available = Math.max(0, width * (this.clockRight ? 0.70 : 0.43) - appWidth - 100);
             let used = 0;
             const limit = 9;
             const budget = {remaining: 2500};
