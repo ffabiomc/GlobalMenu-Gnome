@@ -266,6 +266,7 @@ export class MenuController {
         if (depth >= 12) return;
         const desired = children.map(unpack).filter(([, p]) => unpack(p.visible) !== false && (unpack(p.type) === 'separator' || label(p)));
         const existing = menu._getMenuItems();
+        if (!desired.length && existing.every(item => item.globalWaiting)) return;
         const same = existing.length === desired.length && desired.every(([id, p, nested], i) => {
             const item = existing[i];
             if (unpack(p.type) === 'separator') return item.globalSeparator;
@@ -282,7 +283,8 @@ export class MenuController {
         desired.forEach(([id, p, nested], i) => {
             const item = existing[i];
             if (item.globalSeparator) return;
-            item.setSensitive(unpack(p.enabled) !== false);
+            const enabled = unpack(p.enabled) !== false;
+            if (item.globalEnabled !== enabled) { item.setSensitive(enabled); item.globalEnabled = enabled; }
             if (item.menu) {
                 if (nested?.length) this.reconcileGtk(item.menu, nested, client, depth + 1);
                 else if (item.menu._getMenuItems().some(child => !child.globalWaiting)) {
@@ -294,8 +296,12 @@ export class MenuController {
                 }
             } else {
                 const toggle = unpack(p['toggle-type']);
-                item.setOrnament(toggle && unpack(p['toggle-state']) === 1 ?
-                    (toggle === 'radio' ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.CHECK) : PopupMenu.Ornament.NONE);
+                const ornament = toggle && unpack(p['toggle-state']) === 1 ?
+                    (toggle === 'radio' ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.CHECK) : PopupMenu.Ornament.NONE;
+                if (item.globalOrnament !== ornament) {
+                    item.setOrnament(ornament);
+                    item.globalOrnament = ornament;
+                }
             }
         });
     }
@@ -343,14 +349,16 @@ export class MenuController {
                     item.add_child(new St.Label({text: hint, style_class: 'globalmenu-shortcut', y_align: Clutter.ActorAlign.CENTER}));
                 }
                 const toggle = unpack(props['toggle-type']);
-                if (toggle && unpack(props['toggle-state']) === 1)
-                    item.setOrnament(toggle === 'radio' ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.CHECK);
+                item.globalOrnament = toggle && unpack(props['toggle-state']) === 1 ?
+                    (toggle === 'radio' ? PopupMenu.Ornament.DOT : PopupMenu.Ornament.CHECK) : PopupMenu.Ornament.NONE;
+                item.setOrnament(item.globalOrnament);
                 item.connect('activate', () => {
                     if (client === this.client && revision === this.revision) client.activate(id).catch(() => {});
                 });
             }
             item.globalId = id;
-            item.setSensitive(unpack(props.enabled) !== false);
+            item.globalEnabled = unpack(props.enabled) !== false;
+            item.setSensitive(item.globalEnabled);
             menu.addMenuItem(item);
         }
     }
