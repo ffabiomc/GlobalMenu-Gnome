@@ -176,9 +176,13 @@ export class MenuController {
             let overflow = null;
             const width = Main.layoutManager.primaryMonitor?.width ?? 1024;
             const appWidth = this.appButton?.visible ? this.appButton.get_preferred_width(-1)[1] : 0;
-            const available = Math.max(0, width * (this.clockRight ? 0.70 : 0.43) - appWidth - 100);
+            const rightWidth = Main.panel._rightBox?.get_preferred_width(-1)[1] ?? 0;
+            const centerWidth = Main.panel._centerBox?.get_preferred_width(-1)[1] ?? 0;
+            const available = Math.max(0, (this.clockRight && centerWidth <= 1
+                ? width - rightWidth - 48
+                : width * 0.43) - appWidth - 100);
             let used = 0;
-            const limit = 9;
+            const limit = 24;
             const budget = {remaining: 2500};
             for (const raw of root[2] ?? []) {
                 const [id, props, children] = unpack(raw);
