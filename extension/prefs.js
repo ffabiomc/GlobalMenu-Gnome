@@ -34,7 +34,7 @@ export default class GlobalMenuPreferences extends ExtensionPreferences {
         const button = new Adw.ButtonContent({label: _('Reset'), icon_name: 'edit-undo-symbolic'});
         const resetButton = new Gtk.Button({child: button, valign: Gtk.Align.CENTER});
         resetButton.connect('clicked', () => {
-            for (const key of ['show-system', 'show-app', 'show-hud', 'show-menus', 'experimental-atspi', 'hud-shortcut']) settings.reset(key);
+            for (const key of ['show-system', 'show-app', 'show-hud', 'show-menus', 'experimental-atspi', 'experimental-native-hide', 'hud-shortcut']) settings.reset(key);
             shortcut.set_text(settings.get_strv('hud-shortcut')[0] ?? '');
         });
         reset.add_suffix(resetButton);
@@ -49,6 +49,12 @@ export default class GlobalMenuPreferences extends ExtensionPreferences {
         });
         settings.bind('experimental-atspi', row, 'active', Gio.SettingsBindFlags.DEFAULT);
         group.add(row);
+        const nativeHide = new Adw.SwitchRow({
+            title: _('Hide native LibreOffice menu (experimental)'),
+            subtitle: _('Uses a session-wide menu registrar. Disable if any application loses its menu.'),
+        });
+        settings.bind('experimental-native-hide', nativeHide, 'active', Gio.SettingsBindFlags.DEFAULT);
+        group.add(nativeHide);
         page.add(group);
         window.add(page);
     }
