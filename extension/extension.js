@@ -46,6 +46,15 @@ export default class GlobalMenu extends Extension {
             Main.panel.addToStatusArea(this.uuid, this._button, 1, 'left');
             this._settings = this.getSettings('org.gnome.shell.extensions.globalmenu');
             this._menus = new MenuController(this.uuid, this._settings, this._button);
+            const clock = Main.panel.statusArea.dateMenu?.container;
+            const center = Main.panel._centerBox;
+            const right = Main.panel._rightBox;
+            if (clock && center && right && clock.get_parent() === center) {
+                this._clock = {actor: clock, parent: center, index: center.get_children().indexOf(clock)};
+                center.remove_child(clock);
+                right.insert_child_at_index(clock, 0);
+                this._menus.clockRight = true;
+            }
             // Do not advertise a registrar until native menu preservation is validated.
             this._registrar = null;
             this._settings.bind('show-system', this._system, 'visible', Gio.SettingsBindFlags.GET);
@@ -93,6 +102,14 @@ export default class GlobalMenu extends Extension {
         this._button.menu.addAction(_('Close window'), () => { if (live()) window.delete(global.get_current_time()); });
     }
     disable() {
+        if (this._clock) {
+            const {actor, parent, index} = this._clock;
+            if (actor.get_parent() === Main.panel._rightBox) {
+                Main.panel._rightBox.remove_child(actor);
+                parent.insert_child_at_index(actor, Math.min(index, parent.get_n_children()));
+            }
+            this._clock = null;
+        }
         if (this._focusSignal) global.display.disconnect(this._focusSignal);
         this._focusSignal = 0;
         if (this._shortcutRegistered) Main.wm.removeKeybinding('hud-shortcut');
