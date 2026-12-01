@@ -44,6 +44,7 @@ jobs:
       - name: Build ZIP
         run: |
           mkdir -p dist
+          cp LICENSE extension/LICENSE
           cd extension
           zip -r ../dist/globalmenu-gnome.zip .
       - uses: actions/upload-artifact@v4
