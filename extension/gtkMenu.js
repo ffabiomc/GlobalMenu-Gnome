@@ -145,10 +145,11 @@ export class GtkMenu {
             if (open) console.log('[GlobalMenu] GTK submenu action has unsupported state type');
             return;
         }
-        if (open) console.log('[GlobalMenu] GTK submenu boolean state requested');
+        const wasOpen = this.openActions.has(name);
+        if (wasOpen === open && state.get_boolean() === open) return;
         if (open) this.openActions.set(name, entry);
         else this.openActions.delete(name);
-        if (state.get_boolean() !== open)
+        if (wasOpen !== open || state.get_boolean() !== open)
             group.change_action_state(key, GLib.Variant.new_boolean(open));
     }
     async activate(id) {
