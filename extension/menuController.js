@@ -202,7 +202,7 @@ export class MenuController {
             for (const raw of root[2] ?? []) {
                 const [id, props, children] = unpack(raw);
                 if (unpack(props.visible) === false || !label(props) || (!children?.length && unpack(props.submenu) !== true)) continue;
-                if (count >= 24) break;
+                // Once the direct button limit is reached, keep all remaining menus in overflow.
                 const probe = new St.Label({text: label(props), style_class: 'globalmenu-menu-title'});
                 const estimated = Math.max(probe.get_preferred_width(-1)[1], label(props).length * 8) + 18;
                 probe.destroy();
