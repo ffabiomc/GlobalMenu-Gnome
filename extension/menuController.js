@@ -262,7 +262,7 @@ export class MenuController {
             }
         } finally { this.rebuildingMenus = false; }
     }
-    reconcileGtk(menu, children, client, depth) {
+    reconcileGtk(menu, children, client, depth, retried = false) {
         if (depth >= 12) return;
         const desired = children.map(unpack).filter(([, p]) => unpack(p.visible) !== false && (unpack(p.type) === 'separator' || label(p)));
         const existing = menu._getMenuItems();
@@ -273,11 +273,25 @@ export class MenuController {
             return item.globalId === id && item.label?.text === label(p) && !!item.menu === (!!nested?.length || unpack(p.submenu) === true);
         });
         if (!same) {
+            if (retried) return;
             const adjustment = menu.globalScroll?.vadjustment;
             const value = adjustment?.value ?? 0;
-            menu.removeAll();
-            this.populate(menu, children, client, {remaining: 2500}, depth, this.revision);
+            // Preserve the unchanged prefix, including any expanded submenu.
+            let prefix = 0;
+            while (prefix < existing.length && prefix < desired.length) {
+                const [id, p, nested] = desired[prefix];
+                const item = existing[prefix];
+                const matches = unpack(p.type) === 'separator' ? item.globalSeparator :
+                    item.globalId === id && item.label?.text === label(p) &&
+                    !!item.menu === (!!nested?.length || unpack(p.submenu) === true);
+                if (!matches) break;
+                prefix++;
+            }
+            for (let i = existing.length - 1; i >= prefix; i--) existing[i].destroy();
+            this.populate(menu, desired.slice(prefix), client, {remaining: 2500}, depth, this.revision);
             if (adjustment) adjustment.value = Math.min(value, Math.max(0, adjustment.upper - adjustment.page_size));
+            // Update retained items as well, without recreating their actors.
+            this.reconcileGtk(menu, children, client, depth, true);
             return;
         }
         desired.forEach(([id, p, nested], i) => {
