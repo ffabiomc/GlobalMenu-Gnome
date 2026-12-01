@@ -25,6 +25,11 @@ export class AtspiMenu {
                     catch (e) { reject(e); }
                 }));
         const client = new AtspiMenu(bus, pid);
+        const cancellation = cancel.connect(() => client.cancel.cancel());
+        const timeout = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 4000, () => {
+            client.cancel.cancel();
+            return GLib.SOURCE_CONTINUE;
+        });
         try {
             const [apps] = await client.query(['org.a11y.atspi.Registry', '/org/a11y/atspi/accessible/root'], 'Accessible', 'GetChildren');
             for (const ref of apps.slice(0, 64)) {
@@ -49,7 +54,7 @@ export class AtspiMenu {
                         const title = name?.deepUnpack ? name.deepUnpack() : name;
                         if (title && title === window.get_title()) matches.push(child);
                     }
-                    if (matches.length === 1 && !cancel.is_cancelled() &&
+                    if (matches.length === 1 && !cancel.is_cancelled() && !client.cancel.is_cancelled() &&
                         global.display.focus_window === window) {
                         client.window = window;
                         client.windowRoot = matches[0];
@@ -59,6 +64,7 @@ export class AtspiMenu {
                 }
             }
         } catch (e) { client.destroy(); throw e; }
+        finally { GLib.source_remove(timeout); if (cancellation) cancel.disconnect(cancellation); }
         client.destroy();
         return null;
     }
@@ -92,6 +98,11 @@ export class AtspiMenu {
         return global.display.focus_window === this.window ? bars : [];
     }
     async layout() {
+        const timeout = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 4000, () => {
+            this.cancel.cancel();
+            return GLib.SOURCE_CONTINUE;
+        });
+        try {
         const bars = await this.discoverBars();
         let budget = 100;
         this.commands.clear();
@@ -146,7 +157,8 @@ export class AtspiMenu {
                 if (node) children.push(node);
             }
         }
-        return [0, {}, global.display.focus_window === this.window ? children : []];
+        return [0, {}, global.display.focus_window === this.window && !this.cancel.is_cancelled() ? children : []];
+        } finally { GLib.source_remove(timeout); }
     }
     watch(callback) {
         // Refresh on menu opening is handled by the controller; no global event subscription.
