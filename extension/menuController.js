@@ -178,9 +178,13 @@ export class MenuController {
             const appWidth = this.appButton?.visible ? this.appButton.get_preferred_width(-1)[1] : 0;
             const rightWidth = Main.panel._rightBox?.get_preferred_width(-1)[1] ?? 0;
             const centerWidth = Main.panel._centerBox?.get_preferred_width(-1)[1] ?? 0;
-            const available = Math.max(0, (this.clockRight && centerWidth <= 1
-                ? width - rightWidth - 48
-                : width * 0.43) - appWidth - 100);
+            const leftBox = Main.panel._leftBox;
+            const allocated = leftBox?.get_width() ?? 0;
+            const ownActors = new Set(this.buttons.map(button => button.container ?? button));
+            const occupied = (leftBox?.get_children() ?? []).filter(actor => actor.visible && !ownActors.has(actor))
+                .reduce((sum, actor) => sum + actor.get_preferred_width(-1)[1], 0);
+            const theoretical = this.clockRight && centerWidth <= 1 ? width - rightWidth - 48 : width * 0.43;
+            const available = Math.max(0, Math.min(theoretical, allocated > 1 ? allocated : theoretical) - Math.max(occupied, appWidth) - 32);
             let used = 0;
             const limit = 24;
             const budget = {remaining: 2500};
