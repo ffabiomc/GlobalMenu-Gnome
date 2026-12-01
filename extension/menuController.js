@@ -14,12 +14,14 @@ import {GtkMenu} from './gtkMenu.js';
 const unpack = v => v?.deepUnpack ? v.deepUnpack() : v;
 const label = p => String(unpack(p.label) ?? '').replace(/__|_/g, s => s === '__' ? '_' : '');
 export class MenuController {
-    constructor(uuid) {
+    constructor(uuid, settings) {
+        this.settings = settings;
         this.uuid = uuid;
         this.buttons = [];
         this.generation = 0;
         this.revision = 0;
         this.hud = new Hud(uuid);
+        settings.bind('show-hud', this.hud.button, 'visible', Gio.SettingsBindFlags.GET);
     }
     clear() {
         this.generation++;
@@ -79,6 +81,7 @@ export class MenuController {
                 if (count >= 24) break;
                 const button = new PanelMenu.Button(0, label(props), false);
                 this.buttons.push(button);
+                this.settings.bind('show-menus', button, 'visible', Gio.SettingsBindFlags.GET);
                 button.add_style_class_name('globalmenu-panel-button');
                 button.add_child(new St.Label({text: label(props), y_align: Clutter.ActorAlign.CENTER, style_class: 'globalmenu-menu-title'}));
                 button.reactive = unpack(props.enabled) !== false;
