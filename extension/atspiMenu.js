@@ -32,7 +32,29 @@ export class AtspiMenu {
                     new GLib.Variant('(s)', [ref[0]]), cancel);
                 if (ownerPid === pid) {
                     client.root = ref;
-                    return client;
+                    const [windows] = await client.query(ref, 'Accessible', 'GetChildren');
+                    const matches = [];
+                    for (const child of windows.slice(0, 32)) {
+                        if (cancel.is_cancelled()) break;
+                        if (child[0] !== ref[0]) continue;
+                        const [role] = await client.query(child, 'Accessible', 'GetRoleName');
+                        if (!['frame', 'dialog', 'window'].includes(role)) continue;
+                        const [states] = await client.query(child, 'Accessible', 'GetState');
+                        // ATSPI_STATE_ACTIVE = 1.
+                        if (!(states[0] & 2)) continue;
+                        const [name] = await call(bus, child[0], child[1],
+                            'org.freedesktop.DBus.Properties', 'Get',
+                            new GLib.Variant('(ss)', ['org.a11y.atspi.Accessible', 'Name']), cancel);
+                        const title = name?.deepUnpack ? name.deepUnpack() : name;
+                        if (title && title === window.get_title()) matches.push(child);
+                    }
+                    if (matches.length === 1 && !cancel.is_cancelled() &&
+                        global.display.focus_window === window) {
+                        client.window = window;
+                        client.windowRoot = matches[0];
+                        return client;
+                    }
+                    break;
                 }
             }
         } catch (e) { client.destroy(); throw e; }
@@ -51,19 +73,20 @@ export class AtspiMenu {
     async layout() {
         // Discovery only: do not expose or invoke accessibility actions until
         // focused-window identity and action semantics are validated.
-        const queue = [[this.root, 0]];
+        if (global.display.focus_window !== this.window) return [];
+        const queue = [[this.windowRoot, 0]];
         const bars = [];
         let budget = 48;
         while (queue.length && budget-- > 0 && !this.closed) {
             const [ref, depth] = queue.shift();
-            const [role] = await this.query(ref, 'Accessible', 'GetRole');
-            if (role === 34) { bars.push(ref); continue; } // ATSPI_ROLE_MENU_BAR
-            if (depth >= 3) continue;
+            const [role] = await this.query(ref, 'Accessible', 'GetRoleName');
+            if (role === 'menu bar') { bars.push(ref); continue; } // ATSPI_ROLE_MENU_BAR
+            if (depth >= 3 || !['frame', 'dialog', 'window', 'panel', 'filler', 'tool bar'].includes(role)) continue;
             const [children] = await this.query(ref, 'Accessible', 'GetChildren');
             for (const child of children.slice(0, 24))
                 if (child[0] === this.root[0]) queue.push([child, depth + 1]);
         }
-        return bars;
+        return global.display.focus_window === this.window ? bars : [];
     }
     destroy() {
         if (this.closed) return;
