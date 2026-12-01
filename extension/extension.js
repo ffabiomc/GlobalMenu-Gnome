@@ -55,7 +55,16 @@ export default class GlobalMenu extends Extension {
                 right.insert_child_at_index(clock, 0);
                 this._menus.clockRight = true;
             }
-            if (this._menus.clockRight) this._expandPanel();
+            if (this._menus.clockRight) {
+                const activities = Main.panel.statusArea.activities?.container;
+                const left = Main.panel._leftBox;
+                if (activities && activities.get_parent() === left) {
+                    this._activities = {actor: activities, parent: left, index: left.get_children().indexOf(activities)};
+                    left.remove_child(activities);
+                    right.insert_child_at_index(activities, 0);
+                }
+                this._expandPanel();
+            }
             // Do not advertise a registrar until native menu preservation is validated.
             this._registrar = null;
             this._settings.bind('show-system', this._system, 'visible', Gio.SettingsBindFlags.GET);
@@ -93,7 +102,7 @@ export default class GlobalMenu extends Extension {
             const left = this._leftBox;
             const right = this._rightBox;
             if (this !== panel || !center || !left || !right ||
-                center.get_preferred_width(-1)[1] > 1 ||
+                center.get_children().some(actor => actor.visible) ||
                 this.get_text_direction() === Clutter.TextDirection.RTL)
                 return original.call(this, box);
             this.set_allocation(box);
@@ -149,6 +158,14 @@ export default class GlobalMenu extends Extension {
         this._panelInjection?.clear();
         this._panelInjection = null;
         Main.panel.queue_relayout();
+        if (this._activities) {
+            const {actor, parent, index} = this._activities;
+            if (actor.get_parent() === Main.panel._rightBox) {
+                Main.panel._rightBox.remove_child(actor);
+                parent.insert_child_at_index(actor, Math.min(index, parent.get_n_children()));
+            }
+            this._activities = null;
+        }
         if (this._clock) {
             const {actor, parent, index} = this._clock;
             if (actor.get_parent() === Main.panel._rightBox) {
