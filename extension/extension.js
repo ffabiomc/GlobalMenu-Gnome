@@ -1,18 +1,63 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import St from 'gi://St';
 import Shell from 'gi://Shell';
+import GLib from 'gi://GLib';
+import Gio from 'gi://Gio';
+import Clutter from 'gi://Clutter';
 import {Extension, gettext as _} from 'resource:///org/gnome/shell/extensions/extension.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.js';
 
 export default class GlobalMenu extends Extension {
     enable() {
-        this._button = new PanelMenu.Button(0.0, 'GlobalMenu', false);
-        this._label = new St.Label({text: _('Desktop'), y_align: 2});
-        this._button.add_child(this._label);
-        Main.panel.addToStatusArea(this.uuid, this._button, 1, 'left');
-        this._focusSignal = global.display.connect('notify::focus-window', () => this._refresh());
-        this._refresh();
+        try {
+            this._system = new PanelMenu.Button(0.0, _('System menu'), false);
+            const id = GLib.get_os_info('ID') || '';
+            const logo = GLib.get_os_info('LOGO');
+            const names = [logo, id && 'distributor-logo-' + id, 'distributor-logo', 'computer-symbolic'].filter(Boolean);
+            this._system.add_child(new St.Icon({gicon: Gio.ThemedIcon.new_from_names(names), style_class: 'system-status-icon'}));
+            Main.panel.addToStatusArea(this.uuid + '-system', this._system, 0, 'left');
+            this._system.menu.addAction(_('About this computer'), () => this._launch('gnome-control-center.desktop', ['info-overview']));
+            this._system.menu.addAction(_('Settings'), () => this._launch('gnome-control-center.desktop'));
+            this._system.menu.addAction(_('Software'), () => this._launch('org.gnome.Software.desktop'));
+            this._system.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+            const actions = SystemActions.getDefault();
+            for (const [label, method, capability] of [
+                [_('Lock screen'), 'activateLockScreen', 'can-lock-screen'],
+                [_('Suspend'), 'activateSuspend', 'can-suspend'],
+                [_('Restart…'), 'activateRestart', 'can-restart'],
+                [_('Power off…'), 'activatePowerOff', 'can-power-off'],
+                [_('Log out…'), 'activateLogout', 'can-logout'],
+            ]) {
+                if (typeof actions[method] !== 'function') continue;
+                const item = this._system.menu.addAction(label, () => actions[method]());
+                actions.bind_property(capability, item, 'sensitive', 2);
+            }
+            this._button = new PanelMenu.Button(0.0, _('Application menu'), false);
+            this._label = new St.Label({text: _('Desktop'), y_align: Clutter.ActorAlign.CENTER, style_class: 'globalmenu-label'});
+            this._button.add_child(this._label);
+            Main.panel.addToStatusArea(this.uuid, this._button, 1, 'left');
+            this._focusSignal = global.display.connect('notify::focus-window', () => this._refresh());
+            this._refresh();
+        } catch (error) {
+            this.disable();
+            throw error;
+        }
+    }
+    _launch(id, args = []) {
+        try {
+            if (args.length) {
+                Gio.Subprocess.new(['gnome-control-center', ...args], Gio.SubprocessFlags.NONE);
+            } else {
+                const app = Gio.DesktopAppInfo.new(id);
+                if (!app) throw new Error(_('Application unavailable'));
+                app.launch([], global.create_app_launch_context(0, -1));
+            }
+        } catch (error) {
+            Main.notifyError(_('Unable to open application'), error.message);
+        }
     }
     _refresh() {
         const window = global.display.focus_window;
@@ -20,23 +65,19 @@ export default class GlobalMenu extends Extension {
         this._label.text = app?.get_name() ?? _('Desktop');
         this._button.menu.removeAll();
         this._button.menu.addAction(_('Activities'), () => Main.overview.toggle());
-        if (window) {
-            this._button.menu.addAction(_('Minimize window'), () => {
-                if (global.get_window_actors().some(actor => actor.meta_window === window))
-                    window.minimize();
-            });
-            this._button.menu.addAction(_('Close window'), () => {
-                if (global.get_window_actors().some(actor => actor.meta_window === window))
-                    window.delete(global.get_current_time());
-            });
-        }
+        if (!window) return;
+        const live = () => global.get_window_actors().some(actor => actor.meta_window === window);
+        if (app?.can_open_new_window())
+            this._button.menu.addAction(_('New window'), () => app.open_new_window(-1));
+        if (window.can_minimize())
+            this._button.menu.addAction(_('Minimize window'), () => { if (live()) window.minimize(); });
+        this._button.menu.addAction(_('Close window'), () => { if (live()) window.delete(global.get_current_time()); });
     }
     disable() {
-        if (this._focusSignal)
-            global.display.disconnect(this._focusSignal);
+        if (this._focusSignal) global.display.disconnect(this._focusSignal);
         this._focusSignal = 0;
         this._button?.destroy();
-        this._button = null;
-        this._label = null;
+        this._system?.destroy();
+        this._button = this._system = this._label = null;
     }
 }
