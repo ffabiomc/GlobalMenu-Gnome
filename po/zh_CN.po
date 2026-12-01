@@ -1,0 +1,101 @@
+msgid ""
+msgstr ""
+"Language: zh_CN\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "System menu"
+msgstr "系统菜单"
+
+msgid "About this computer"
+msgstr "关于此计算机"
+
+msgid "Settings"
+msgstr "设置"
+
+msgid "Software"
+msgstr "软件"
+
+msgid "Lock screen"
+msgstr "锁定屏幕"
+
+msgid "Suspend"
+msgstr "挂起"
+
+msgid "Restart…"
+msgstr "重新启动…"
+
+msgid "Power off…"
+msgstr "关机…"
+
+msgid "Log out…"
+msgstr "注销…"
+
+msgid "Application menu"
+msgstr "应用程序菜单"
+
+msgid "Desktop"
+msgstr "桌面"
+
+msgid "Application unavailable"
+msgstr "应用程序不可用"
+
+msgid "Unable to open application"
+msgstr "无法打开应用程序"
+
+msgid "Activities"
+msgstr "活动"
+
+msgid "New window"
+msgstr "新建窗口"
+
+msgid "Minimize window"
+msgstr "最小化窗口"
+
+msgid "Close window"
+msgstr "关闭窗口"
+
+msgid "Appearance"
+msgstr "外观"
+
+msgid "Panel visibility"
+msgstr "面板可见性"
+
+msgid "Show distribution logo and system menu"
+msgstr "显示发行版标志和系统菜单"
+
+msgid "Show active application name"
+msgstr "显示当前应用程序名称"
+
+msgid "Show command search"
+msgstr "显示命令搜索"
+
+msgid "Show application menus"
+msgstr "显示应用程序菜单"
+
+msgid "Restore default settings"
+msgstr "恢复默认设置"
+
+msgid "Reset"
+msgstr "重置"
+
+msgid "Compatibility"
+msgstr "兼容性"
+
+msgid "Experimental providers"
+msgstr "实验性提供程序"
+
+msgid "Accessibility menu discovery"
+msgstr "通过无障碍功能发现菜单"
+
+msgid "Reserved for experimental AT-SPI support. Not yet active in the panel."
+msgstr "保留用于实验性 AT-SPI 支持，尚未在面板中启用。"
+
+msgid "Search commands"
+msgstr "搜索命令"
+
+msgid "Search commands…"
+msgstr "搜索命令…"
+
+msgid "No commands available"
+msgstr "没有可用命令"
