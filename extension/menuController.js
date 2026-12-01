@@ -122,10 +122,12 @@ export class MenuController {
     async refresh(generation, initialRoot = null) {
         const client = this.client;
         if (!client || generation !== this.generation) return;
+        const request = (this.refreshRequest ?? 0) + 1;
+        this.refreshRequest = request;
         const revision = this.revision + 1;
         try {
             const root = initialRoot ?? await client.layout();
-            if (generation !== this.generation || client !== this.client) return;
+            if (generation !== this.generation || client !== this.client || request !== this.refreshRequest) return;
             const signature = JSON.stringify(root[2], (key, value) => Array.isArray(value) && value.length === 3 && typeof value[0] === 'number' && typeof value[1] === 'object' ? [0, value[1], value[2]] : value);
             if (client.stableIds && signature === this.signature && topIdsMatch(root, this.lastRoot)) return;
             this.lastRoot = root;
@@ -236,7 +238,7 @@ export class MenuController {
                 try { restore(restored.menu); } finally { this.restoringMenu = false; }
             }
         } catch (error) {
-            if (generation === this.generation && revision === this.revision) {
+            if (generation === this.generation && request === this.refreshRequest) {
                 console.debug('[GlobalMenu] Menu refresh failed: ' + error.message);
                 this.clearButtons();
                 this.hud.setModel(null, () => {});
