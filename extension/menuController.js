@@ -296,6 +296,9 @@ export class MenuController {
                 this.clearButtons();
                 this.hud.setModel(null, () => {});
             }
+        } finally {
+            if (generation === this.generation && client === this.client && request === this.refreshRequest)
+                this.onRefreshComplete?.();
         }
     }
     updateGtkMenus(root, client) {
