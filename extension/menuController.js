@@ -205,6 +205,8 @@ export class MenuController {
                 // Once the direct button limit is reached, keep all remaining menus in overflow.
                 const probe = new PanelMenu.Button(0, label(props), false);
                 const probeLabel = new St.Label({text: label(props), style_class: 'globalmenu-menu-title', y_align: Clutter.ActorAlign.CENTER});
+                probe.add_style_class_name('globalmenu-panel-button');
+                probeLabel.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
                 probe.add_child(probeLabel);
                 leftBox?.add_child(probe.container);
                 const estimated = Math.ceil(probe.container.get_preferred_width(-1)[1]);
