@@ -14,7 +14,9 @@ function call(bus, name, path, iface, method, params, cancellable) {
 }
 
 export class DBusMenu {
-    constructor(name, path) {
+    constructor(name, path, window) {
+        this.window = window;
+        this.closed = false;
         this.name = name;
         this.path = path;
         this.bus = Gio.DBus.session;
@@ -31,7 +33,7 @@ export class DBusMenu {
             'com.canonical.AppMenu.Registrar', '/com/canonical/AppMenu/Registrar',
             'com.canonical.AppMenu.Registrar', 'GetMenuForWindow',
             new GLib.Variant('(u)', [xid]), cancellable);
-        return name && path ? new DBusMenu(name, path) : null;
+        return name && path ? new DBusMenu(name, path, window) : null;
     }
     async layout() {
         const [, root] = await call(this.bus, this.name, this.path,
@@ -40,6 +42,7 @@ export class DBusMenu {
         return root;
     }
     async activate(id) {
+        if (this.closed || global.display.focus_window !== this.window || !Number.isInteger(id)) return;
         await call(this.bus, this.name, this.path, 'com.canonical.dbusmenu',
             'Event', new GLib.Variant('(isvu)', [id, 'clicked',
                 new GLib.Variant('i', 0), 0]), this.cancel);
@@ -51,6 +54,9 @@ export class DBusMenu {
                 Gio.DBusSignalFlags.NONE, callback));
     }
     destroy() {
+        if (this.closed) return;
+        this.closed = true;
+        this.window = null;
         this.cancel.cancel();
         for (const id of this.signals) this.bus.signal_unsubscribe(id);
         this.signals = [];
