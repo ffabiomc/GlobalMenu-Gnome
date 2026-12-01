@@ -82,7 +82,7 @@ export default class GlobalMenu extends Extension {
                 this._monitorRefresh = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 200, () => {
                     this._monitorRefresh = 0;
                     Main.panel.queue_relayout();
-                    this._refresh();
+                    this._menus?.invalidateLayout();
                     return GLib.SOURCE_REMOVE;
                 });
             });
