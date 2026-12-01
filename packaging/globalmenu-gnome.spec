@@ -1,5 +1,5 @@
 Name:           globalmenu-gnome
-Version:        0.1.8
+Version:        0.1.9
 Release:        1%{?dist}
 Summary:        Experimental global application menu for GNOME Shell
 License:        GPL-3.0-or-later
