@@ -33,6 +33,7 @@ export class AtspiMenu {
         });
         try {
             let pidMatches = 0, activeFrames = 0, titleMatches = 0;
+            const candidates = new Map();
             const ownerPids = new Set();
             const ownerNames = new Map();
             let windowName = '?';
@@ -61,9 +62,10 @@ export class AtspiMenu {
                     pidMatches++;
                     client.root = ref;
                     const [windows] = await client.query(ref, 'Accessible', 'GetChildren');
+                    if (windows.length > 32) { client.destroy(); return null; }
                     const matches = [];
                     for (const child of windows.slice(0, 32)) {
-                        if (cancel.is_cancelled()) break;
+                        if (cancel.is_cancelled() || client.cancel.is_cancelled()) break;
                         if (child[0] !== ref[0]) continue;
                         const [role] = await client.query(child, 'Accessible', 'GetRoleName');
                         if (!['frame', 'dialog', 'window'].includes(role)) continue;
@@ -77,13 +79,17 @@ export class AtspiMenu {
                         const title = name?.deepUnpack ? name.deepUnpack() : name;
                         if (title && title === window.get_title()) { matches.push(child); titleMatches++; }
                     }
-                    if (matches.length === 1 && !cancel.is_cancelled() && !client.cancel.is_cancelled() &&
-                        global.display.focus_window === window) {
-                        client.window = window;
-                        client.windowRoot = matches[0];
-                        return client;
-                    }
+                    for (const child of matches)
+                        candidates.set(JSON.stringify(child), {root: ref, child});
                 }
+            }
+            if (apps.length <= 64 && candidates.size === 1 && !cancel.is_cancelled() &&
+                !client.cancel.is_cancelled() && global.display.focus_window === window) {
+                const {root, child} = candidates.values().next().value;
+                client.root = root;
+                client.window = window;
+                client.windowRoot = child;
+                return client;
             }
             console.log(`[GlobalMenu] AT-SPI: apps=${apps.length}, windowPid=${pid}:${windowName}, ownerPids=${[...ownerPids].map(p => `${p}:${ownerNames.get(p) ?? '?'}`).join(',')}, pidMatches=${pidMatches}, activeFrames=${activeFrames}, titleMatches=${titleMatches}`);
         } catch (e) { client.destroy(); throw e; }
