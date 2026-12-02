@@ -106,3 +106,51 @@ msgstr "Experimentelle AT-SPI-Ausweichlösung für Anwendungen ohne native Menü
 
 msgid "More menus"
 msgstr "Weitere Menüs"
+
+msgid "Menu diagnostics"
+msgstr "Menüdiagnose"
+
+msgid "Idle"
+msgstr "Inaktiv"
+
+msgid "Discovering menus"
+msgstr "Menüs werden gesucht"
+
+msgid "No compatible menu"
+msgstr "Kein kompatibles Menü"
+
+msgid "Provider selected"
+msgstr "Anbieter ausgewählt"
+
+msgid "Menu refresh failed"
+msgstr "Menüaktualisierung fehlgeschlagen"
+
+msgid "Application"
+msgstr "Anwendung"
+
+msgid "Window protocol"
+msgstr "Fensterprotokoll"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Provider"
+msgstr "Anbieter"
+
+msgid "Unsuccessful providers"
+msgstr "Erfolglose Anbieter"
+
+msgid "Registrar active"
+msgstr "Registrierung aktiv"
+
+msgid "Yes"
+msgstr "Ja"
+
+msgid "No"
+msgstr "Nein"
+
+msgid "Menu diagnostics copied"
+msgstr "Menüdiagnose kopiert"
+
+msgid "Skipped providers"
+msgstr "Übersprungene Anbieter"
