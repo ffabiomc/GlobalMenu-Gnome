@@ -157,3 +157,6 @@ msgstr "Ocultar menu nativo do LibreOffice (experimental)"
 
 msgid "Uses a session-wide menu registrar. Disable if any application loses its menu."
 msgstr "Utiliza um registrador de menus para toda a sessão. Desative se algum aplicativo perder seu menu."
+
+msgid "Skipped providers"
+msgstr "Provedores ignorados"
