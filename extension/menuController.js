@@ -111,7 +111,10 @@ export class MenuController {
                         return;
                     }
                     if (client) {
-                        initialRoot = await (client.initialLayout ? client.initialLayout(pending) : client.layout());
+                        // A warm GTK provider already has subscribed menu models.
+                        initialRoot = await (cached ? client.layout() : client.initialLayout ? client.initialLayout(pending) : client.layout());
+                        if (cached && (!initialRoot?.[2]?.some(item => item[2]?.length) || !client.commands.size))
+                            initialRoot = await client.initialLayout(pending);
                         if (generation !== this.generation || pending.is_cancelled()) {
                             client.destroy();
                             return;
