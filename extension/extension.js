@@ -173,8 +173,16 @@ export default class GlobalMenu extends Extension {
             this._syncRegistrar();
             return;
         }
+        const previous = this._lastFocusedWindow;
+        const sameLibreOfficeProcess = previous && window && previous.get_pid() > 0 &&
+            previous.get_pid() === window.get_pid() &&
+            /libreoffice/i.test(app?.get_id() ?? '') &&
+            /libreoffice/i.test(Shell.WindowTracker.get_default().get_window_app(previous)?.get_id() ?? '') &&
+            this._registrar?.active;
         this._lastFocusedWindow = window;
-        this._stopRegistrar();
+        // Avoid toggling the session registrar between documents of the same process.
+        // Discovery completion still releases it if the new menu is unusable.
+        if (!sameLibreOfficeProcess) this._stopRegistrar();
         const controller = this._menus;
         controller?.focus(window).then(() => {
             if (this._menus === controller && global.display.focus_window === window)
