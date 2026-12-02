@@ -64,8 +64,10 @@ export class GtkMenu {
         const activePaths = new Set();
         let remaining = 2500;
         this.loadingLinks = false;
-        const visit = (model, depth, path = '') => {
-            if (depth > 16) return [];
+        const visit = (model, depth, path = '', ancestors = new Set()) => {
+            if (depth > 16 || remaining <= 0 || ancestors.has(model)) return [];
+            const branch = new Set(ancestors);
+            branch.add(model);
             if (model.get_n_items() === 0) this.loadingLinks = true;
             visited.add(model);
             if (!this.watched.has(model))
@@ -75,7 +77,7 @@ export class GtkMenu {
                 const attr = key => model.get_item_attribute_value(i, key, null);
                 const section = model.get_item_link(i, 'section');
                 if (section) {
-                    const children = visit(section, depth + 1, path + '/' + i + 's');
+                    const children = visit(section, depth + 1, path + '/' + i + 's', branch);
                     if (children.length && result.length) {
                         const separatorPath = path + '/' + i + ':separator';
                         activePaths.add(separatorPath);
@@ -103,7 +105,7 @@ export class GtkMenu {
                         const group = this.groups.get(name.slice(0, dot));
                         if (group) this.submenuActions.set(id, {group, key: name.slice(dot + 1), name});
                     }
-                } else if (action) {
+                } else if (typeof action === 'string' && action.includes('.')) {
                     const dot = action.indexOf('.');
                     const group = this.groups.get(action.slice(0, dot));
                     const key = action.slice(dot + 1);
@@ -118,7 +120,7 @@ export class GtkMenu {
                         props['toggle-state'] = state.get_boolean() ? 1 : 0;
                     }
                 } else if (!submenu) props.enabled = false;
-                result.push([id, props, submenu ? visit(submenu, depth + 1, itemPath) : []]);
+                result.push([id, props, submenu ? visit(submenu, depth + 1, itemPath, branch) : []]);
             }
             return result;
         };
