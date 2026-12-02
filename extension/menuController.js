@@ -6,6 +6,7 @@ import St from 'gi://St';
 import Pango from 'gi://Pango';
 import Clutter from 'gi://Clutter';
 import Shell from 'gi://Shell';
+import Meta from 'gi://Meta';
 import {Hud} from './hud.js';
 import {providerOrder} from './profiles.js';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -66,13 +67,13 @@ export class MenuController {
             this.diagnostic = {status: 'discovering', provider: null, attempts: [], skipped: [], appId: appId ?? 'unknown', clientType: window.get_client_type()};
             console.log(`[GlobalMenu] Discovery: ${appId ?? 'unknown'}; client type=${window.get_client_type()}; providers=${providers.join(',')}`);
             for (const provider of providers) {
+                if (generation !== this.generation || pending.is_cancelled()) return;
                 // Canonical AppMenu requires a real X11 window ID.
                 if (provider === 'dbusmenu' && window.get_client_type() !== Meta.WindowClientType.X11) {
                     if (generation === this.generation && !pending.is_cancelled())
                         this.diagnostic.skipped.push('dbusmenu (X11 only)');
                     continue;
                 }
-                if (generation !== this.generation || pending.is_cancelled()) return;
                 try {
                     client = provider === 'gtk' ? await GtkMenu.forWindow(window, pending, appId) :
                         provider === 'dbusmenu' ? await DBusMenu.forWindow(window, pending) :
