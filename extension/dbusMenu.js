@@ -63,7 +63,16 @@ export class DBusMenu {
             'Event', new GLib.Variant('(isvu)', [id, 'clicked',
                 new GLib.Variant('i', 0), 0]), this.cancel);
     }
-    watch(callback) {
+    watch(callback, disconnected = null) {
+        this.signals.push(this.bus.signal_subscribe('org.freedesktop.DBus',
+            'org.freedesktop.DBus', 'NameOwnerChanged', '/org/freedesktop/DBus',
+            this.name, Gio.DBusSignalFlags.NONE, (_bus, _sender, _path, _iface, _signal, params) => {
+                const [name, oldOwner, newOwner] = params.deepUnpack();
+                if (!this.closed && name === this.name && oldOwner === this.name && !newOwner) {
+                    this.destroy();
+                    disconnected?.();
+                }
+            }));
         for (const signal of ['LayoutUpdated', 'ItemsPropertiesUpdated'])
             this.signals.push(this.bus.signal_subscribe(this.name,
                 'com.canonical.dbusmenu', signal, this.path, null,
