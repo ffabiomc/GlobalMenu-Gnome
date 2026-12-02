@@ -106,3 +106,51 @@ msgstr "بديل AT-SPI تجريبي للتطبيقات التي لا توفر �
 
 msgid "More menus"
 msgstr "المزيد من القوائم"
+
+msgid "Menu diagnostics"
+msgstr "تشخيص القوائم"
+
+msgid "Idle"
+msgstr "خامل"
+
+msgid "Discovering menus"
+msgstr "جارٍ اكتشاف القوائم"
+
+msgid "No compatible menu"
+msgstr "لا توجد قائمة متوافقة"
+
+msgid "Provider selected"
+msgstr "تم اختيار المزوّد"
+
+msgid "Menu refresh failed"
+msgstr "فشل تحديث القوائم"
+
+msgid "Application"
+msgstr "التطبيق"
+
+msgid "Window protocol"
+msgstr "بروتوكول النافذة"
+
+msgid "Status"
+msgstr "الحالة"
+
+msgid "Provider"
+msgstr "المزوّد"
+
+msgid "Unsuccessful providers"
+msgstr "المزوّدون غير الناجحين"
+
+msgid "Registrar active"
+msgstr "المسجّل نشط"
+
+msgid "Yes"
+msgstr "نعم"
+
+msgid "No"
+msgstr "لا"
+
+msgid "Menu diagnostics copied"
+msgstr "تم نسخ تشخيص القوائم"
+
+msgid "Skipped providers"
+msgstr "المزوّدون المتجاوزون"
