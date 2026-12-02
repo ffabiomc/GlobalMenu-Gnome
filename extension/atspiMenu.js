@@ -35,6 +35,11 @@ export class AtspiMenu {
             let pidMatches = 0, activeFrames = 0, titleMatches = 0;
             const ownerPids = new Set();
             const ownerNames = new Map();
+            let windowName = '?';
+            try {
+                const [ok, bytes] = GLib.file_get_contents(`/proc/${pid}/comm`);
+                if (ok) windowName = new TextDecoder().decode(bytes).trim();
+            } catch (_) {}
             const [apps] = await client.query(['org.a11y.atspi.Registry', '/org/a11y/atspi/accessible/root'], 'Accessible', 'GetChildren');
             for (const ref of apps.slice(0, 64)) {
                 if (client.cancel.is_cancelled() || cancel.is_cancelled()) break;
@@ -80,7 +85,7 @@ export class AtspiMenu {
                     }
                 }
             }
-            console.log(`[GlobalMenu] AT-SPI: apps=${apps.length}, windowPid=${pid}, ownerPids=${[...ownerPids].map(p => `${p}:${ownerNames.get(p) ?? '?'}`).join(',')}, pidMatches=${pidMatches}, activeFrames=${activeFrames}, titleMatches=${titleMatches}`);
+            console.log(`[GlobalMenu] AT-SPI: apps=${apps.length}, windowPid=${pid}:${windowName}, ownerPids=${[...ownerPids].map(p => `${p}:${ownerNames.get(p) ?? '?'}`).join(',')}, pidMatches=${pidMatches}, activeFrames=${activeFrames}, titleMatches=${titleMatches}`);
         } catch (e) { client.destroy(); throw e; }
         finally { if (timeout) GLib.source_remove(timeout); if (cancellation) cancel.disconnect(cancellation); }
         client.destroy();
