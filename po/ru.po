@@ -106,3 +106,51 @@ msgstr "Экспериментальный резервный механизм A
 
 msgid "More menus"
 msgstr "Другие меню"
+
+msgid "Menu diagnostics"
+msgstr "Диагностика меню"
+
+msgid "Idle"
+msgstr "Ожидание"
+
+msgid "Discovering menus"
+msgstr "Поиск меню"
+
+msgid "No compatible menu"
+msgstr "Нет совместимого меню"
+
+msgid "Provider selected"
+msgstr "Поставщик выбран"
+
+msgid "Menu refresh failed"
+msgstr "Не удалось обновить меню"
+
+msgid "Application"
+msgstr "Приложение"
+
+msgid "Window protocol"
+msgstr "Протокол окна"
+
+msgid "Status"
+msgstr "Состояние"
+
+msgid "Provider"
+msgstr "Поставщик"
+
+msgid "Unsuccessful providers"
+msgstr "Неудачные поставщики"
+
+msgid "Registrar active"
+msgstr "Регистратор активен"
+
+msgid "Yes"
+msgstr "Да"
+
+msgid "No"
+msgstr "Нет"
+
+msgid "Menu diagnostics copied"
+msgstr "Диагностика меню скопирована"
+
+msgid "Skipped providers"
+msgstr "Пропущенные поставщики"
