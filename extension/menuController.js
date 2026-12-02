@@ -57,8 +57,8 @@ export class MenuController {
         if (!window) return;
         const generation = this.generation;
         this.pending = new Gio.Cancellable();
+        let client = null;
         try {
-            let client = null;
             let initialRoot = null;
             let selectedProvider = null;
             const pending = this.pending;
@@ -120,7 +120,15 @@ export class MenuController {
             await this.refresh(generation, initialRoot);
         } catch (error) {
             if (generation === this.generation) {
+                if (this.client === client && client) {
+                    this.client = null;
+                    this.clearButtons();
+                    this.hud.setModel(null);
+                    this.lastRoot = null;
+                }
+                client?.destroy();
                 this.diagnostic.status = 'failed';
+                this.onRefreshComplete?.();
                 console.debug('[GlobalMenu] Menu discovery failed: ' + error.message);
             }
             // Missing registrar or unsupported application: keep window controls.
