@@ -21,3 +21,11 @@ GNOME Shell 51, Fedora, native Wayland and XWayland. Prefer real application men
 
 ## Outstanding verification
 Full Orbit, Unity and AppMenu source audits; upstream protocol implementations and license review; runtime regression tests on Fedora; Electron native Wayland menu association. No new compatibility claims are made.
+
+## KDE Wayland protocol verification (2026-12-02)
+
+- The [upstream MIT-licensed protocol XML](https://github.com/KDE/plasma-wayland-protocols/blob/master/src/protocols/appmenu.xml) associates a client-owned wl_surface with a D-Bus service and object path using org_kde_kwin_appmenu_manager.create and org_kde_kwin_appmenu.set_address.
+- The [Wayland Explorer compatibility table](https://wayland.app/protocols/kde-appmenu) lists KWin 6.7 supporting version 2 and Mutter 51 without support. Confirm on the target machine with `wayland-info | grep -F org_kde_kwin_appmenu_manager` (requires wayland-info).
+- [Electron issue 34335](https://github.com/electron/electron/issues/34335) includes a June 2026 report of Electron 42.1.0 exporting DBusMenu but registering it via the X11 path, not associating it with a Wayland surface. This report is not a test of the user's VS Code build.
+
+Decision: do not implement a speculative KDE provider or require patched Mutter. Preserve GTK and opt-in AT-SPI; investigate XWayland as an optional compatibility path only, with explicit consent before changing application launch settings. Do not hide native menus without a validated replacement. Native Wayland Electron support remains unresolved.
