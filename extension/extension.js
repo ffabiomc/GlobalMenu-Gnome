@@ -193,6 +193,7 @@ export default class GlobalMenu extends Extension {
                 _('Status') + ': ' + (status[d?.status] ?? '—'),
                 _('Provider') + ': ' + (d?.provider ?? '—'),
                 _('Unsuccessful providers') + ': ' + (d?.attempts?.join(', ') || '—'),
+                _('Skipped providers') + ': ' + (d?.skipped?.join(', ') || '—'),
                 _('Registrar active') + ': ' + (this._registrar?.active ? _('Yes') : _('No')),
             ].join('\n');
             St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, report);
