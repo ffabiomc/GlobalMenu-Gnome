@@ -303,7 +303,6 @@ export class MenuController {
             }
             const restored = this.buttons.find(button => button.globalMenuKey === openKey && button.visible);
             if (restored) {
-                restored.menu.open();
                 const restore = menu => {
                     for (const item of menu._getMenuItems()) {
                         if (item.menu && expanded.has(item.globalMenuPath)) {
@@ -313,7 +312,10 @@ export class MenuController {
                     }
                 };
                 this.restoringMenu = true;
-                try { restore(restored.menu); } finally { this.restoringMenu = false; }
+                try {
+                    restored.menu.open();
+                    restore(restored.menu);
+                } finally { this.restoringMenu = false; }
             }
         } catch (error) {
             if (generation === this.generation && request === this.refreshRequest) {
