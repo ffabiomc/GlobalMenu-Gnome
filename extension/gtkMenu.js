@@ -48,8 +48,8 @@ export class GtkMenu {
             if (cancel.is_cancelled()) return [0, {}, []];
             const root = await this.layout();
             // Lazy submenus may remain empty until opened; do not wait for all of them.
-            if (root[2].some(item => item[2]?.length) && this.commands.size > 0 &&
-                (!this.loadingLinks || i >= 4)) return root;
+            if (root[2].some(item => item[2]?.length) && this.commands.size > 0)
+                return root;
             await new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, 50, () => {
                 resolve(); return GLib.SOURCE_REMOVE;
             }));
