@@ -293,6 +293,8 @@ export class MenuController {
                     if (this.rebuildingMenus || this.restoringMenu || client !== this.client || revision !== this.revision) return;
                     if (client.stableIds) client.setSubmenuOpen?.(id, open);
                     if (open) this.refreshGtkState(client, revision);
+                    else if (client === this.client && this.diagnostic?.provider === 'atspi')
+                        this.scheduleRefresh(this.generation, 100);
                 });
                 button.connect('enter-event', () => {
                     if (button.visible && button.reactive && this.buttons.some(other => other !== button && other.menu.isOpen))
