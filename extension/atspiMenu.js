@@ -133,6 +133,18 @@ export class AtspiMenu {
         return global.display.focus_window === this.window ? bars : [];
     }
     async layout() {
+        // Serialize snapshots so an older request cannot overwrite newer commands.
+        const previous = this.layoutQueue ?? Promise.resolve();
+        const task = previous.catch(() => {}).then(() => {
+            if (this.closed || this.cancel.is_cancelled() ||
+                global.display.focus_window !== this.window) return [0, {}, []];
+            return this.readLayout();
+        });
+        this.layoutQueue = task;
+        try { return await task; }
+        finally { if (this.layoutQueue === task) this.layoutQueue = null; }
+    }
+    async readLayout() {
         let timeout = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 4000, () => {
             timeout = 0;
             this.cancel.cancel();
@@ -207,7 +219,7 @@ export class AtspiMenu {
         } finally { if (timeout) GLib.source_remove(timeout); }
     }
     watch(callback) {
-        // Refresh on menu opening is handled by the controller; no global event subscription.
+        // Refresh after validated activation; no global event subscription.
         this.callback = callback;
     }
     async activate(id) {
