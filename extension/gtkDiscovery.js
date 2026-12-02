@@ -18,7 +18,7 @@ async function inspect(name, path, cancel) {
 }
 export async function discoverLibreOffice(window, cancel) {
     const pid = window.get_pid();
-    if (!pid || cancel.is_cancelled()) return null;
+    if (!Number.isInteger(pid) || pid <= 0 || cancel.is_cancelled()) return null;
     const [names] = await daemon('ListNames', null, cancel);
     const unique = names.filter(n => n.startsWith(':'));
     if (unique.length > 256) return null;
@@ -28,11 +28,14 @@ export async function discoverLibreOffice(window, cancel) {
             return ownerPid === pid ? name : null;
         } catch (_) { return null; }
     }))).filter(Boolean);
+    if (cancel.is_cancelled() || owners.length > 8) return null;
     const candidates = [];
-    await Promise.all(owners.slice(0, 8).map(async name => {
+    let incomplete = false;
+    await Promise.all(owners.map(async name => {
         try {
             const root = await inspect(name, '/org/libreoffice/window', cancel);
-            await Promise.all((root.nodes ?? []).slice(0, 32).map(async node => {
+            if ((root.nodes ?? []).length > 32) { incomplete = true; return; }
+            await Promise.all((root.nodes ?? []).map(async node => {
                 const id = node.path;
                 if (!/^\d+$/.test(id)) return;
                 const base = '/org/libreoffice/window/' + id;
@@ -51,7 +54,7 @@ export async function discoverLibreOffice(window, cancel) {
     if (exact.length === 1) return exact[0];
     // Never guess between documents. A unique export is only usable with one window.
     const windows = global.get_window_actors().map(a => a.meta_window).filter(w => w?.get_pid() === pid);
-    if (candidates.length === 1 && windows.length === 1 && windows[0] === window) return candidates[0];
+    if (!incomplete && candidates.length === 1 && windows.length === 1 && windows[0] === window) return candidates[0];
     console.log('[GlobalMenu] LibreOffice GTK exports ambiguous or absent: ' + candidates.length);
     return null;
 }
