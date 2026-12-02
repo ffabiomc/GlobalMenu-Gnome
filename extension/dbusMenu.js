@@ -64,19 +64,29 @@ export class DBusMenu {
                 new GLib.Variant('i', 0), 0]), this.cancel);
     }
     watch(callback, disconnected = null) {
+        const lost = () => {
+            if (this.closed) return;
+            this.destroy();
+            disconnected?.();
+        };
         this.signals.push(this.bus.signal_subscribe('org.freedesktop.DBus',
             'org.freedesktop.DBus', 'NameOwnerChanged', '/org/freedesktop/DBus',
             this.name, Gio.DBusSignalFlags.NONE, (_bus, _sender, _path, _iface, _signal, params) => {
                 const [name, oldOwner, newOwner] = params.deepUnpack();
                 if (!this.closed && name === this.name && oldOwner === this.name && !newOwner) {
-                    this.destroy();
-                    disconnected?.();
+                    lost();
                 }
             }));
         for (const signal of ['LayoutUpdated', 'ItemsPropertiesUpdated'])
             this.signals.push(this.bus.signal_subscribe(this.name,
                 'com.canonical.dbusmenu', signal, this.path, null,
                 Gio.DBusSignalFlags.NONE, callback));
+        // Cover the race between initial layout retrieval and signal subscription.
+        call(this.bus, 'org.freedesktop.DBus', '/org/freedesktop/DBus',
+            'org.freedesktop.DBus', 'NameHasOwner',
+            new GLib.Variant('(s)', [this.name]), this.cancel)
+            .then(([owned]) => { if (!owned) lost(); })
+            .catch(() => { if (!this.closed) lost(); });
     }
     destroy() {
         if (this.closed) return;
