@@ -142,13 +142,15 @@ export class AtspiMenu {
         const bars = await this.discoverBars();
         console.log(`[GlobalMenu] AT-SPI: menu bars=${bars.length}`);
         let budget = 100;
-        this.commands.clear();
+        const commands = new Map();
+        const visited = new Set();
         const deadline = GLib.get_monotonic_time() + 2000000;
         const visit = async (ref, depth) => {
             if (depth > 5 || --budget < 0 || this.closed ||
                 global.display.focus_window !== this.window ||
                 GLib.get_monotonic_time() > deadline ||
-                ref[0] !== this.root[0]) return null;
+                ref[0] !== this.root[0] || visited.has(ref[1])) return null;
+            visited.add(ref[1]);
             const [role] = await this.query(ref, 'Accessible', 'GetRoleName');
             if (role === 'separator') return [++this.nextId, {type: 'separator'}, []];
             if (!['menu', 'menu item', 'check menu item', 'radio menu item'].includes(role)) return null;
@@ -174,7 +176,7 @@ export class AtspiMenu {
                     }));
                     if (index >= 0) {
                         props.enabled = true;
-                        this.commands.set(nodeId, {ref, index, name: actions[index][0]});
+                        commands.set(nodeId, {ref, index, name: actions[index][0]});
                     }
                 } catch (_) { /* unsupported action */ }
             }
@@ -196,7 +198,12 @@ export class AtspiMenu {
                 if (node) children.push(node);
             }
         }
-        return [0, {}, global.display.focus_window === this.window && !this.cancel.is_cancelled() ? children : []];
+        const valid = !this.closed && global.display.focus_window === this.window && !this.cancel.is_cancelled();
+        this.commands = valid ? commands : new Map();
+        return [0, {}, valid ? children : []];
+        } catch (error) {
+            this.commands.clear();
+            throw error;
         } finally { if (timeout) GLib.source_remove(timeout); }
     }
     watch(callback) {
