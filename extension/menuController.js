@@ -122,7 +122,7 @@ export class MenuController {
         if (this.client) this.scheduleRefresh(this.generation, 100);
     }
     scheduleRefresh(generation, delay = 100) {
-        if (generation !== this.generation || this.refreshSource) return;
+        if (generation !== this.generation || this.refreshSource || !this.client) return;
         const refresh = () => {
             this.refreshSource = 0;
             this.refresh(generation);
