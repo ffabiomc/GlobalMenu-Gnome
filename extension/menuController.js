@@ -63,13 +63,13 @@ export class MenuController {
             const pending = this.pending;
             const appId = Shell.WindowTracker.get_default().get_window_app(window)?.get_id();
             const providers = providerOrder(appId, this.settings.get_boolean('experimental-atspi'));
-            this.diagnostic = {status: 'discovering', provider: null, attempts: [], appId: appId ?? 'unknown', clientType: window.get_client_type()};
+            this.diagnostic = {status: 'discovering', provider: null, attempts: [], skipped: [], appId: appId ?? 'unknown', clientType: window.get_client_type()};
             console.log(`[GlobalMenu] Discovery: ${appId ?? 'unknown'}; client type=${window.get_client_type()}; providers=${providers.join(',')}`);
             for (const provider of providers) {
                 // Canonical AppMenu requires a real X11 window ID.
                 if (provider === 'dbusmenu' && window.get_client_type() !== Meta.WindowClientType.X11) {
                     if (generation === this.generation && !pending.is_cancelled())
-                        this.diagnostic.attempts.push('dbusmenu (X11 only)');
+                        this.diagnostic.skipped.push('dbusmenu (X11 only)');
                     continue;
                 }
                 if (generation !== this.generation || pending.is_cancelled()) return;
