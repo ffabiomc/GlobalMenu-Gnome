@@ -185,7 +185,7 @@ export default class GlobalMenu extends Extension {
         this._button.menu.addAction(_('Menu diagnostics'), () => {
             const d = this._menus?.diagnostic;
             const status = {idle: _('Idle'), discovering: _('Discovering menus'),
-                unsupported: _('No compatible menu'), selected: _('Provider selected')};
+                unsupported: _('No compatible menu'), selected: _('Provider selected'), failed: _('Menu refresh failed')};
             const report = [
                 _('Application') + ': ' + (d?.appId ?? '—'),
                 _('Window protocol') + ': ' + (d?.clientType === Meta.WindowClientType.WAYLAND ? 'Wayland' :
