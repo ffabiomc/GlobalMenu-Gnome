@@ -66,6 +66,12 @@ export class MenuController {
             this.diagnostic = {status: 'discovering', provider: null, attempts: [], appId: appId ?? 'unknown', clientType: window.get_client_type()};
             console.log(`[GlobalMenu] Discovery: ${appId ?? 'unknown'}; client type=${window.get_client_type()}; providers=${providers.join(',')}`);
             for (const provider of providers) {
+                // Canonical AppMenu requires a real X11 window ID.
+                if (provider === 'dbusmenu' && window.get_client_type() !== Meta.WindowClientType.X11) {
+                    if (generation === this.generation && !pending.is_cancelled())
+                        this.diagnostic.attempts.push('dbusmenu (X11 only)');
+                    continue;
+                }
                 if (generation !== this.generation || pending.is_cancelled()) return;
                 try {
                     client = provider === 'gtk' ? await GtkMenu.forWindow(window, pending, appId) :
@@ -111,8 +117,11 @@ export class MenuController {
                 if (global.display.focus_window === window) this.focus(window);
             });
             await this.refresh(generation, initialRoot);
-        } catch (_) {
-            console.debug('[GlobalMenu] Menu discovery failed');
+        } catch (error) {
+            if (generation === this.generation) {
+                this.diagnostic.status = 'failed';
+                console.debug('[GlobalMenu] Menu discovery failed: ' + error.message);
+            }
             // Missing registrar or unsupported application: keep window controls.
         }
     }
