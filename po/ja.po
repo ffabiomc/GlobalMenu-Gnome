@@ -106,3 +106,51 @@ msgstr "ネイティブメニュープロバイダーがないアプリケーシ
 
 msgid "More menus"
 msgstr "その他のメニュー"
+
+msgid "Menu diagnostics"
+msgstr "メニュー診断"
+
+msgid "Idle"
+msgstr "待機中"
+
+msgid "Discovering menus"
+msgstr "メニューを検索中"
+
+msgid "No compatible menu"
+msgstr "対応するメニューがありません"
+
+msgid "Provider selected"
+msgstr "プロバイダーを選択しました"
+
+msgid "Menu refresh failed"
+msgstr "メニューの更新に失敗しました"
+
+msgid "Application"
+msgstr "アプリケーション"
+
+msgid "Window protocol"
+msgstr "ウィンドウプロトコル"
+
+msgid "Status"
+msgstr "状態"
+
+msgid "Provider"
+msgstr "プロバイダー"
+
+msgid "Unsuccessful providers"
+msgstr "失敗したプロバイダー"
+
+msgid "Registrar active"
+msgstr "レジストラーが有効"
+
+msgid "Yes"
+msgstr "はい"
+
+msgid "No"
+msgstr "いいえ"
+
+msgid "Menu diagnostics copied"
+msgstr "メニュー診断をコピーしました"
+
+msgid "Skipped providers"
+msgstr "スキップしたプロバイダー"
