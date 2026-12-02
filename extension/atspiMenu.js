@@ -224,7 +224,7 @@ export class AtspiMenu {
     }
     async activate(id) {
         const command = this.commands.get(id);
-        const focused = () => !this.closed && global.display.focus_window === this.window;
+        const focused = () => !this.closed && !this.cancel.is_cancelled() && global.display.focus_window === this.window;
         if (!command || !focused()) return;
         const {ref, index, name} = command;
         const [role] = await this.query(ref, 'Accessible', 'GetRoleName');
@@ -247,8 +247,8 @@ export class AtspiMenu {
             if (!current?.[1]) return;
         }
         if (!matched || !focused() || this.commands.get(id) !== command) return;
-        await this.query(ref, 'Action', 'DoAction', new GLib.Variant('(i)', [index]));
-        this.callback?.();
+        const [performed] = await this.query(ref, 'Action', 'DoAction', new GLib.Variant('(i)', [index]));
+        if (performed && focused()) this.callback?.();
     }
     destroy() {
         if (this.closed) return;
