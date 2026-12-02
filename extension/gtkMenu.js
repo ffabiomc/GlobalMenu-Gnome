@@ -36,8 +36,17 @@ export class GtkMenu {
         this.closed = false;
         this.watched = new Map();
     }
+    suspend() {
+        this.callback = null;
+        for (const {group, key} of this.openActions.values()) {
+            if (group.has_action(key) && group.get_action_state(key)?.get_type_string() === 'b')
+                group.change_action_state(key, GLib.Variant.new_boolean(false));
+        }
+        this.openActions.clear();
+    }
     watch(callback) {
         this.callback = callback;
+        if (this.connections.length) return;
         for (const group of this.groups.values())
             for (const signal of ['action-added', 'action-removed', 'action-enabled-changed', 'action-state-changed'])
                 this.connections.push([group, group.connect(signal, () => this.callback?.())]);
