@@ -182,6 +182,22 @@ export default class GlobalMenu extends Extension {
         });
         this._button.menu.removeAll();
         this._button.menu.addAction(_('Activities'), () => Main.overview.toggle());
+        this._button.menu.addAction(_('Menu diagnostics'), () => {
+            const d = this._menus?.diagnostic;
+            const status = {idle: _('Idle'), discovering: _('Discovering menus'),
+                unsupported: _('No compatible menu'), selected: _('Provider selected')};
+            const report = [
+                _('Application') + ': ' + (d?.appId ?? '—'),
+                _('Window protocol') + ': ' + (d?.clientType === Meta.WindowClientType.WAYLAND ? 'Wayland' :
+                    d?.clientType === Meta.WindowClientType.X11 ? 'X11 / XWayland' : '—'),
+                _('Status') + ': ' + (status[d?.status] ?? '—'),
+                _('Provider') + ': ' + (d?.provider ?? '—'),
+                _('Unsuccessful providers') + ': ' + (d?.attempts?.join(', ') || '—'),
+                _('Registrar active') + ': ' + (this._registrar?.active ? _('Yes') : _('No')),
+            ].join('\n');
+            St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, report);
+            Main.notify(_('Menu diagnostics copied'), report);
+        });
         if (!window) return;
         const live = () => global.get_window_actors().some(actor => actor.meta_window === window);
         if (app?.can_open_new_window())
