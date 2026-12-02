@@ -32,10 +32,11 @@ export class MenuController {
         this.buttons = [];
         this.generation = 0;
         this.revision = 0;
+        this.gtkCache = new Map();
         this.hud = new Hud(uuid);
         settings.bind('show-hud', this.hud.button, 'visible', Gio.SettingsBindFlags.GET);
     }
-    clear() {
+    clear(retainGtk = false) {
         this.generation++;
         this.diagnostic = {status: 'idle', provider: null, attempts: []};
         this.signature = null;
@@ -44,16 +45,39 @@ export class MenuController {
         if (this.refreshSource) { GLib.source_remove(this.refreshSource); this.refreshSource = 0; }
         this.hud.setModel(null, () => {});
         this.pending?.cancel();
-        this.client?.destroy();
+        if (retainGtk && this.client instanceof GtkMenu && !this.client.closed && this.client.window && this.lastCacheable) {
+            const client = this.client;
+            const window = client.window;
+            client.suspend();
+            const signal = window.connect('unmanaged', () => this.evictGtk(window));
+            this.gtkCache.set(window, {client, signal});
+            while (this.gtkCache.size > 8) this.evictGtk(this.gtkCache.keys().next().value);
+        } else this.client?.destroy();
+        if (!retainGtk) for (const window of this.gtkCache.keys()) this.evictGtk(window);
+        this.lastCacheable = false;
         this.pending = this.client = null;
         this.clearButtons();
+    }
+    evictGtk(window) {
+        const entry = this.gtkCache.get(window);
+        if (!entry) return;
+        this.gtkCache.delete(window);
+        window.disconnect(entry.signal);
+        entry.client.destroy();
+    }
+    takeGtk(window) {
+        const entry = this.gtkCache.get(window);
+        if (!entry) return null;
+        this.gtkCache.delete(window);
+        window.disconnect(entry.signal);
+        return entry.client;
     }
     clearButtons() {
         for (const button of this.buttons) button.destroy();
         this.buttons = [];
     }
     async focus(window) {
-        this.clear();
+        this.clear(true);
         if (!window) return;
         const generation = this.generation;
         this.pending = new Gio.Cancellable();
@@ -75,7 +99,7 @@ export class MenuController {
                     continue;
                 }
                 try {
-                    client = provider === 'gtk' ? await GtkMenu.forWindow(window, pending, appId) :
+                    client = provider === 'gtk' ? (this.takeGtk(window) ?? await GtkMenu.forWindow(window, pending, appId)) :
                         provider === 'dbusmenu' ? await DBusMenu.forWindow(window, pending) :
                         await AtspiMenu.forWindow(window, pending);
                     if (generation !== this.generation || pending.is_cancelled()) {
@@ -108,6 +132,7 @@ export class MenuController {
             }
             console.log(`[GlobalMenu] Selected provider: ${selectedProvider}`);
             this.client = client;
+            this.lastCacheable = selectedProvider === 'gtk' && /libreoffice/i.test(appId ?? '');
             this.diagnostic.provider = selectedProvider;
             this.diagnostic.status = 'selected';
             client.watch(() => this.scheduleRefresh(generation, client.stableIds ? 0 : 100), () => {
