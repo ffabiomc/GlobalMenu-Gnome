@@ -106,3 +106,51 @@ msgstr "Πειραματική εναλλακτική AT-SPI για εφαρμο
 
 msgid "More menus"
 msgstr "Περισσότερα μενού"
+
+msgid "Menu diagnostics"
+msgstr "Διαγνωστικά μενού"
+
+msgid "Idle"
+msgstr "Αδρανές"
+
+msgid "Discovering menus"
+msgstr "Αναζήτηση μενού"
+
+msgid "No compatible menu"
+msgstr "Δεν υπάρχει συμβατό μενού"
+
+msgid "Provider selected"
+msgstr "Επιλέχθηκε πάροχος"
+
+msgid "Menu refresh failed"
+msgstr "Αποτυχία ενημέρωσης μενού"
+
+msgid "Application"
+msgstr "Εφαρμογή"
+
+msgid "Window protocol"
+msgstr "Πρωτόκολλο παραθύρου"
+
+msgid "Status"
+msgstr "Κατάσταση"
+
+msgid "Provider"
+msgstr "Πάροχος"
+
+msgid "Unsuccessful providers"
+msgstr "Αποτυχημένοι πάροχοι"
+
+msgid "Registrar active"
+msgstr "Ενεργό μητρώο"
+
+msgid "Yes"
+msgstr "Ναι"
+
+msgid "No"
+msgstr "Όχι"
+
+msgid "Menu diagnostics copied"
+msgstr "Τα διαγνωστικά μενού αντιγράφηκαν"
+
+msgid "Skipped providers"
+msgstr "Πάροχοι που παραλείφθηκαν"
