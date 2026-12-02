@@ -107,6 +107,7 @@ export class MenuController {
                 if (generation !== this.generation || client !== this.client) return;
                 console.log('[GlobalMenu] Menu exporter disconnected; clearing stale menu');
                 this.clear();
+                this.onRefreshComplete?.();
                 if (global.display.focus_window === window) this.focus(window);
             });
             await this.refresh(generation, initialRoot);
@@ -311,6 +312,7 @@ export class MenuController {
                 this.signature = null;
                 this.topSignature = null;
                 this.lastRoot = null;
+                if (this.diagnostic) this.diagnostic.status = 'failed';
                 this.clearButtons();
                 this.hud.setModel(null, () => {});
             }
