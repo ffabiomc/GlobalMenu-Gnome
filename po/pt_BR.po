@@ -106,3 +106,54 @@ msgstr "Alternativa experimental AT-SPI para aplicativos sem provedores nativos 
 
 msgid "More menus"
 msgstr "Mais menus"
+
+msgid "Menu diagnostics"
+msgstr "Diagnóstico de menus"
+
+msgid "Idle"
+msgstr "Inativo"
+
+msgid "Discovering menus"
+msgstr "Descobrindo menus"
+
+msgid "No compatible menu"
+msgstr "Nenhum menu compatível"
+
+msgid "Provider selected"
+msgstr "Provedor selecionado"
+
+msgid "Menu refresh failed"
+msgstr "Falha ao atualizar menus"
+
+msgid "Application"
+msgstr "Aplicativo"
+
+msgid "Window protocol"
+msgstr "Protocolo da janela"
+
+msgid "Status"
+msgstr "Estado"
+
+msgid "Provider"
+msgstr "Provedor"
+
+msgid "Unsuccessful providers"
+msgstr "Provedores sem sucesso"
+
+msgid "Registrar active"
+msgstr "Registrador ativo"
+
+msgid "Yes"
+msgstr "Sim"
+
+msgid "No"
+msgstr "Não"
+
+msgid "Menu diagnostics copied"
+msgstr "Diagnóstico de menus copiado"
+
+msgid "Hide native LibreOffice menu (experimental)"
+msgstr "Ocultar menu nativo do LibreOffice (experimental)"
+
+msgid "Uses a session-wide menu registrar. Disable if any application loses its menu."
+msgstr "Utiliza um registrador de menus para toda a sessão. Desative se algum aplicativo perder seu menu."
