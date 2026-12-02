@@ -87,7 +87,7 @@ export class MenuController {
                         })) { selectedProvider = provider; break; }
                     }
                 } catch (error) { console.log(`[GlobalMenu] Provider failed: ${provider}: ${error.message}`); }
-                if (generation === this.generation) this.diagnostic.attempts.push(provider);
+                if (generation === this.generation && !pending.is_cancelled()) this.diagnostic.attempts.push(provider);
                 console.log(`[GlobalMenu] Provider ${provider}: no usable menu for ${appId ?? 'unknown'}`);
                 client?.destroy();
                 client = null;
