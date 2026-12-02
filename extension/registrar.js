@@ -43,7 +43,7 @@ export class Registrar {
     RegisterWindowAsync([id, path], invocation) {
         const sender = invocation.get_sender();
         const old = this.entries.get(id);
-        if (!this.active || !id || (old && old.sender !== sender) || (!old && this.entries.size >= 4096)) {
+        if (!this.active || !id || !sender?.startsWith(':') || path === '/' || (old && old.sender !== sender) || (!old && this.entries.size >= 4096)) {
             invocation.return_dbus_error(NAME + '.Rejected', 'Registration rejected');
             return;
         }
