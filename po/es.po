@@ -106,3 +106,51 @@ msgstr "Alternativa experimental AT-SPI para aplicaciones sin proveedores de men
 
 msgid "More menus"
 msgstr "Más menús"
+
+msgid "Menu diagnostics"
+msgstr "Diagnóstico de menús"
+
+msgid "Idle"
+msgstr "Inactivo"
+
+msgid "Discovering menus"
+msgstr "Buscando menús"
+
+msgid "No compatible menu"
+msgstr "No hay menú compatible"
+
+msgid "Provider selected"
+msgstr "Proveedor seleccionado"
+
+msgid "Menu refresh failed"
+msgstr "Error al actualizar menús"
+
+msgid "Application"
+msgstr "Aplicación"
+
+msgid "Window protocol"
+msgstr "Protocolo de ventana"
+
+msgid "Status"
+msgstr "Estado"
+
+msgid "Provider"
+msgstr "Proveedor"
+
+msgid "Unsuccessful providers"
+msgstr "Proveedores sin éxito"
+
+msgid "Registrar active"
+msgstr "Registrador activo"
+
+msgid "Yes"
+msgstr "Sí"
+
+msgid "No"
+msgstr "No"
+
+msgid "Menu diagnostics copied"
+msgstr "Diagnóstico de menús copiado"
+
+msgid "Skipped providers"
+msgstr "Proveedores omitidos"
