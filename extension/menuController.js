@@ -93,7 +93,12 @@ export class MenuController {
             }
             console.log(`[GlobalMenu] Selected provider: ${selectedProvider}`);
             this.client = client;
-            client.watch(() => this.scheduleRefresh(generation, client.stableIds ? 0 : 100));
+            client.watch(() => this.scheduleRefresh(generation, client.stableIds ? 0 : 100), () => {
+                if (generation !== this.generation || client !== this.client) return;
+                console.log('[GlobalMenu] Menu exporter disconnected; clearing stale menu');
+                this.clear();
+                if (global.display.focus_window === window) this.focus(window);
+            });
             await this.refresh(generation, initialRoot);
         } catch (_) {
             console.debug('[GlobalMenu] Menu discovery failed');
