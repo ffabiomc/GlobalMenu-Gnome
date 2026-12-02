@@ -106,3 +106,51 @@ msgstr "Kokeellinen AT-SPI-vararatkaisu sovelluksille ilman natiiveja valikkotar
 
 msgid "More menus"
 msgstr "Lisää valikkoja"
+
+msgid "Menu diagnostics"
+msgstr "Valikkodiagnostiikka"
+
+msgid "Idle"
+msgstr "Jouten"
+
+msgid "Discovering menus"
+msgstr "Etsitään valikoita"
+
+msgid "No compatible menu"
+msgstr "Ei yhteensopivaa valikkoa"
+
+msgid "Provider selected"
+msgstr "Tarjoaja valittu"
+
+msgid "Menu refresh failed"
+msgstr "Valikkojen päivitys epäonnistui"
+
+msgid "Application"
+msgstr "Sovellus"
+
+msgid "Window protocol"
+msgstr "Ikkunaprotokolla"
+
+msgid "Status"
+msgstr "Tila"
+
+msgid "Provider"
+msgstr "Tarjoaja"
+
+msgid "Unsuccessful providers"
+msgstr "Epäonnistuneet tarjoajat"
+
+msgid "Registrar active"
+msgstr "Rekisteröijä aktiivinen"
+
+msgid "Yes"
+msgstr "Kyllä"
+
+msgid "No"
+msgstr "Ei"
+
+msgid "Menu diagnostics copied"
+msgstr "Valikkodiagnostiikka kopioitu"
+
+msgid "Skipped providers"
+msgstr "Ohitetut tarjoajat"
