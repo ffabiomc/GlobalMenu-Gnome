@@ -106,3 +106,51 @@ msgstr "适用于没有原生菜单提供程序的应用程序的实验性 AT-SP
 
 msgid "More menus"
 msgstr "更多菜单"
+
+msgid "Menu diagnostics"
+msgstr "菜单诊断"
+
+msgid "Idle"
+msgstr "空闲"
+
+msgid "Discovering menus"
+msgstr "正在查找菜单"
+
+msgid "No compatible menu"
+msgstr "没有兼容的菜单"
+
+msgid "Provider selected"
+msgstr "已选择提供程序"
+
+msgid "Menu refresh failed"
+msgstr "菜单刷新失败"
+
+msgid "Application"
+msgstr "应用程序"
+
+msgid "Window protocol"
+msgstr "窗口协议"
+
+msgid "Status"
+msgstr "状态"
+
+msgid "Provider"
+msgstr "提供程序"
+
+msgid "Unsuccessful providers"
+msgstr "未成功的提供程序"
+
+msgid "Registrar active"
+msgstr "注册器已启用"
+
+msgid "Yes"
+msgstr "是"
+
+msgid "No"
+msgstr "否"
+
+msgid "Menu diagnostics copied"
+msgstr "菜单诊断已复制"
+
+msgid "Skipped providers"
+msgstr "已跳过的提供程序"
