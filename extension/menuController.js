@@ -71,6 +71,10 @@ export class MenuController {
                     client = provider === 'gtk' ? await GtkMenu.forWindow(window, pending, appId) :
                         provider === 'dbusmenu' ? await DBusMenu.forWindow(window, pending) :
                         await AtspiMenu.forWindow(window, pending);
+                    if (generation !== this.generation || pending.is_cancelled()) {
+                        client?.destroy();
+                        return;
+                    }
                     if (client) {
                         initialRoot = await (client.initialLayout ? client.initialLayout(pending) : client.layout());
                         if (generation !== this.generation || pending.is_cancelled()) {
@@ -89,7 +93,7 @@ export class MenuController {
                 client = null;
                 initialRoot = null;
             }
-            if (generation !== this.generation) { client?.destroy(); return; }
+            if (generation !== this.generation || pending.is_cancelled() || global.display.focus_window !== window) { client?.destroy(); return; }
             if (!client) {
                 this.diagnostic.status = 'unsupported';
                 console.log('[GlobalMenu] No compatible menu provider');
