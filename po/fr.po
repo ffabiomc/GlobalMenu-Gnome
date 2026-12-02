@@ -106,3 +106,51 @@ msgstr "Solution de secours AT-SPI expérimentale pour les applications sans fou
 
 msgid "More menus"
 msgstr "Plus de menus"
+
+msgid "Menu diagnostics"
+msgstr "Diagnostic des menus"
+
+msgid "Idle"
+msgstr "Inactif"
+
+msgid "Discovering menus"
+msgstr "Recherche des menus"
+
+msgid "No compatible menu"
+msgstr "Aucun menu compatible"
+
+msgid "Provider selected"
+msgstr "Fournisseur sélectionné"
+
+msgid "Menu refresh failed"
+msgstr "Échec de l’actualisation des menus"
+
+msgid "Application"
+msgstr "Application"
+
+msgid "Window protocol"
+msgstr "Protocole de fenêtre"
+
+msgid "Status"
+msgstr "État"
+
+msgid "Provider"
+msgstr "Fournisseur"
+
+msgid "Unsuccessful providers"
+msgstr "Fournisseurs en échec"
+
+msgid "Registrar active"
+msgstr "Registre actif"
+
+msgid "Yes"
+msgstr "Oui"
+
+msgid "No"
+msgstr "Non"
+
+msgid "Menu diagnostics copied"
+msgstr "Diagnostic des menus copié"
+
+msgid "Skipped providers"
+msgstr "Fournisseurs ignorés"
