@@ -36,6 +36,7 @@ export class MenuController {
     }
     clear() {
         this.generation++;
+        this.diagnostic = {status: 'idle', provider: null, attempts: []};
         this.signature = null;
         this.lastRoot = null;
         this.topSignature = null;
@@ -62,6 +63,7 @@ export class MenuController {
             const pending = this.pending;
             const appId = Shell.WindowTracker.get_default().get_window_app(window)?.get_id();
             const providers = providerOrder(appId, this.settings.get_boolean('experimental-atspi'));
+            this.diagnostic = {status: 'discovering', provider: null, attempts: [], appId: appId ?? 'unknown', clientType: window.get_client_type()};
             console.log(`[GlobalMenu] Discovery: ${appId ?? 'unknown'}; client type=${window.get_client_type()}; providers=${providers.join(',')}`);
             for (const provider of providers) {
                 if (generation !== this.generation || pending.is_cancelled()) return;
@@ -81,6 +83,7 @@ export class MenuController {
                         })) { selectedProvider = provider; break; }
                     }
                 } catch (error) { console.log(`[GlobalMenu] Provider failed: ${provider}: ${error.message}`); }
+                if (generation === this.generation) this.diagnostic.attempts.push(provider);
                 console.log(`[GlobalMenu] Provider ${provider}: no usable menu for ${appId ?? 'unknown'}`);
                 client?.destroy();
                 client = null;
@@ -88,11 +91,14 @@ export class MenuController {
             }
             if (generation !== this.generation) { client?.destroy(); return; }
             if (!client) {
+                this.diagnostic.status = 'unsupported';
                 console.log('[GlobalMenu] No compatible menu provider');
                 return;
             }
             console.log(`[GlobalMenu] Selected provider: ${selectedProvider}`);
             this.client = client;
+            this.diagnostic.provider = selectedProvider;
+            this.diagnostic.status = 'selected';
             client.watch(() => this.scheduleRefresh(generation, client.stableIds ? 0 : 100), () => {
                 if (generation !== this.generation || client !== this.client) return;
                 console.log('[GlobalMenu] Menu exporter disconnected; clearing stale menu');
