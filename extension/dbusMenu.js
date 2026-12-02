@@ -38,13 +38,18 @@ export class DBusMenu {
         if (!name || !path || path === '/' || cancellable.is_cancelled() ||
             global.display.focus_window !== window) return null;
         // A registrar entry alone does not establish ownership of the window.
+        const [uniqueOwner] = await call(Gio.DBus.session,
+            'org.freedesktop.DBus', '/org/freedesktop/DBus',
+            'org.freedesktop.DBus', 'GetNameOwner',
+            new GLib.Variant('(s)', [name]), cancellable);
+        if (!uniqueOwner?.startsWith(':')) return null;
         const [ownerPid] = await call(Gio.DBus.session,
             'org.freedesktop.DBus', '/org/freedesktop/DBus',
             'org.freedesktop.DBus', 'GetConnectionUnixProcessID',
-            new GLib.Variant('(s)', [name]), cancellable);
+            new GLib.Variant('(s)', [uniqueOwner]), cancellable);
         if (window.get_pid() <= 0 || ownerPid !== window.get_pid() ||
             cancellable.is_cancelled() || global.display.focus_window !== window) return null;
-        return new DBusMenu(name, path, window);
+        return new DBusMenu(uniqueOwner, path, window);
     }
     async layout() {
         const [, root] = await call(this.bus, this.name, this.path,
