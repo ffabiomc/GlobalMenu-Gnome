@@ -236,9 +236,11 @@ export class AtspiMenu {
         })) return;
         // Revalidate ancestry against the originally matched window.
         let current = ref;
+        const ancestry = new Set();
         let matched = false;
         for (let depth = 0; depth < 12 && focused(); depth++) {
-            if (current[0] !== this.root[0]) return;
+            if (current[0] !== this.root[0] || ancestry.has(current[1])) return;
+            ancestry.add(current[1]);
             if (current[1] === this.windowRoot[1]) { matched = true; break; }
             const [parent] = await call(this.bus, current[0], current[1],
                 'org.freedesktop.DBus.Properties', 'Get',
