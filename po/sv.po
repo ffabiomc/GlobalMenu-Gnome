@@ -106,3 +106,51 @@ msgstr "Experimentell AT-SPI-reservlösning för program utan inbyggda menylever
 
 msgid "More menus"
 msgstr "Fler menyer"
+
+msgid "Menu diagnostics"
+msgstr "Menydiagnostik"
+
+msgid "Idle"
+msgstr "Inaktiv"
+
+msgid "Discovering menus"
+msgstr "Söker efter menyer"
+
+msgid "No compatible menu"
+msgstr "Ingen kompatibel meny"
+
+msgid "Provider selected"
+msgstr "Leverantör vald"
+
+msgid "Menu refresh failed"
+msgstr "Menyerna kunde inte uppdateras"
+
+msgid "Application"
+msgstr "Program"
+
+msgid "Window protocol"
+msgstr "Fönsterprotokoll"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Provider"
+msgstr "Leverantör"
+
+msgid "Unsuccessful providers"
+msgstr "Misslyckade leverantörer"
+
+msgid "Registrar active"
+msgstr "Registreraren är aktiv"
+
+msgid "Yes"
+msgstr "Ja"
+
+msgid "No"
+msgstr "Nej"
+
+msgid "Menu diagnostics copied"
+msgstr "Menydiagnostik kopierad"
+
+msgid "Skipped providers"
+msgstr "Överhoppade leverantörer"
