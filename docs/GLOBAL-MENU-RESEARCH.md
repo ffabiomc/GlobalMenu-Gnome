@@ -29,3 +29,11 @@ Full Orbit, Unity and AppMenu source audits; upstream protocol implementations a
 - [Electron issue 34335](https://github.com/electron/electron/issues/34335) includes a June 2026 report of Electron 42.1.0 exporting DBusMenu but registering it via the X11 path, not associating it with a Wayland surface. This report is not a test of the user's VS Code build.
 
 Decision: do not implement a speculative KDE provider or require patched Mutter. Preserve GTK and opt-in AT-SPI; investigate XWayland as an optional compatibility path only, with explicit consent before changing application launch settings. Do not hide native menus without a validated replacement. Native Wayland Electron support remains unresolved.
+
+## XWayland compatibility investigation
+
+Electron documents `--ozone-platform=x11` as a per-process XWayland selection. Its [X11 menu implementation](https://github.com/electron/electron/blob/main/shell/browser/ui/views/global_menu_bar_x11.cc) exports canonical DBusMenu using an X11 window identifier. This is a candidate compatibility path, not a verified VS Code fix.
+
+Safety blocker: [Electron #56066](https://github.com/electron/electron/issues/56066) reports a native menu remaining hidden after registrar removal in Electron 45.5.0 on Wayland. Do not enable a session-wide experimental registrar for Electron by default. [VS Code #334058](https://github.com/microsoft/vscode/issues/334058) also documents a version-specific crash involving appmenu-gtk-module; do not inject that module or alter GTK configuration automatically.
+
+Test plan: save work, exit VS Code completely, launch `code --ozone-platform=x11`, verify window protocol in GlobalMenu diagnostics, and check for a real canonical export. Do not start an additional registrar on a production desktop merely to force export. Return to normal launch by exiting and reopening without the flag. Full registrar experiments require a disposable session and explicit opt-in. Native Wayland support and Chrome integration remain unverified.
