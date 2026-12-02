@@ -77,6 +77,7 @@ export class MenuController {
         this.buttons = [];
     }
     async focus(window) {
+        const started = GLib.get_monotonic_time();
         this.clear(true);
         if (!window) return;
         const generation = this.generation;
@@ -85,6 +86,7 @@ export class MenuController {
         try {
             let initialRoot = null;
             let selectedProvider = null;
+            let cacheHit = false;
             const pending = this.pending;
             const appId = Shell.WindowTracker.get_default().get_window_app(window)?.get_id();
             const providers = providerOrder(appId, this.settings.get_boolean('experimental-atspi'));
@@ -99,7 +101,9 @@ export class MenuController {
                     continue;
                 }
                 try {
-                    client = provider === 'gtk' ? (this.takeGtk(window) ?? await GtkMenu.forWindow(window, pending, appId)) :
+                    const cached = provider === 'gtk' ? this.takeGtk(window) : null;
+                    cacheHit = !!cached;
+                    client = provider === 'gtk' ? (cached ?? await GtkMenu.forWindow(window, pending, appId)) :
                         provider === 'dbusmenu' ? await DBusMenu.forWindow(window, pending) :
                         await AtspiMenu.forWindow(window, pending);
                     if (generation !== this.generation || pending.is_cancelled()) {
@@ -143,6 +147,10 @@ export class MenuController {
                 if (global.display.focus_window === window) this.focus(window);
             });
             await this.refresh(generation, initialRoot);
+            if (generation === this.generation && this.client === client) {
+                const elapsed = Math.round((GLib.get_monotonic_time() - started) / 1000);
+                console.log(`[GlobalMenu] Focus menu latency: ${elapsed} ms; provider=${selectedProvider}; cache=${cacheHit ? 'hit' : 'miss'}`);
+            }
         } catch (error) {
             if (generation === this.generation) {
                 if (this.client === client && client) {
