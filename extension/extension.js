@@ -118,11 +118,14 @@ export default class GlobalMenu extends Extension {
     }
     _syncRegistrar() {
         if (this._persistentRegistrarEnabled()) {
-            if (!this._registrar)
-                this._registrar = new Registrar(() => this._queueRegistrarRefresh(), () => {
-                    this._stopRegistrar();
-                    this._settings?.set_boolean('experimental-persistent-registrar', false);
-                });
+            if (!this._registrar) {
+                try {
+                    this._registrar = new Registrar(() => this._queueRegistrarRefresh(), () => this._recoverRegistrar());
+                } catch (error) {
+                    console.warn('[GlobalMenu] Registrar initialization failed: ' + error.message);
+                    this._recoverRegistrar();
+                }
+            }
             return;
         }
         const window = global.display.focus_window;
@@ -139,6 +142,18 @@ export default class GlobalMenu extends Extension {
         }
         if (!this._registrar)
             this._registrar = new Registrar(null, () => this._stopRegistrar());
+    }
+    _recoverRegistrar() {
+        this._stopRegistrar();
+        if (this._registrarRecovery) return;
+        this._registrarRecovery = GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+            this._registrarRecovery = 0;
+            if (this._settings?.get_boolean('experimental-persistent-registrar')) {
+                this._settings.set_boolean('experimental-persistent-registrar', false);
+                Main.notify(_('Menu registrar unavailable'), _('Persistent mode disabled. Restart affected applications if native menus do not return.'));
+            }
+            return GLib.SOURCE_REMOVE;
+        });
     }
     _queueRegistrarRefresh() {
         if (this._registrarRefresh || !this._persistentRegistrarEnabled()) return;
@@ -286,6 +301,8 @@ export default class GlobalMenu extends Extension {
         this._shortcutRegistered = false;
         if (this._providerSignal) this._settings.disconnect(this._providerSignal);
         this._providerSignal = 0;
+        if (this._registrarRecovery) GLib.source_remove(this._registrarRecovery);
+        this._registrarRecovery = 0;
         if (this._registrarRefresh) GLib.source_remove(this._registrarRefresh);
         this._registrarRefresh = 0;
         if (this._persistentSignal) this._settings.disconnect(this._persistentSignal);
