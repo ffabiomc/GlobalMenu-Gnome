@@ -192,12 +192,15 @@ export class MenuController {
                 this.onRefreshComplete?.();
                 if (global.display.focus_window === window) this.focus(window);
             });
-            if (cachedView && cachedView.epoch === this.layoutEpoch && cachedView.layout === this.layoutKey()) {
+            const viewHit = !!cachedView && cachedView.epoch === this.layoutEpoch && cachedView.layout === this.layoutKey();
+            if (viewHit) {
                 this.buttons = cachedView.buttons;
                 this.topSignature = cachedView.topSignature;
                 this.revision = cachedView.revision;
             } else this.disposeView(cachedView);
             cachedView = null;
+            const adoptedButtons = viewHit ? this.buttons : null;
+            const renderStarted = GLib.get_monotonic_time();
             await this.refresh(generation, initialRoot);
             if (generation === this.generation && this.client === client && this.diagnostic.status === 'selected')
                 for (const button of this.buttons) {
@@ -207,7 +210,8 @@ export class MenuController {
                 }
             if (generation === this.generation && this.client === client) {
                 const elapsed = Math.round((GLib.get_monotonic_time() - started) / 1000);
-                console.log(`[GlobalMenu] Focus menu latency: ${elapsed} ms; provider=${selectedProvider}; cache=${cacheHit ? 'hit' : 'miss'}`);
+                const renderMs = Math.round((GLib.get_monotonic_time() - renderStarted) / 1000);
+                console.log(`[GlobalMenu] Focus menu latency: ${elapsed} ms; provider=${selectedProvider}; cache=${cacheHit ? 'hit' : 'miss'}; view=${adoptedButtons && adoptedButtons === this.buttons ? 'hit' : 'miss'}; render=${renderMs} ms`);
             }
         } catch (error) {
             this.disposeView(cachedView);
