@@ -120,6 +120,14 @@ export default class GlobalMenu extends Extension {
     _syncRegistrar() {
         if (this._registrarRecovery) return;
         if (this._persistentRegistrarEnabled()) {
+            const window = global.display.focus_window;
+            const diagnostic = this._menus?.diagnostic;
+            const match = window?.get_client_type() === Meta.WindowClientType.X11 && /^0x([0-9a-f]+)(?:\s|$)/i.exec(window.get_description());
+            const xid = match ? Number.parseInt(match[1], 16) : 0;
+            if (xid && this._registrar?.entries.has(xid) && diagnostic?.status === 'failed') {
+                this._recoverRegistrar();
+                return;
+            }
             if (!this._registrar) {
                 try {
                     this._registrar = new Registrar(() => this._queueRegistrarRefresh(), () => this._recoverRegistrar());
@@ -143,7 +151,7 @@ export default class GlobalMenu extends Extension {
             return;
         }
         if (!this._registrar) {
-            try { this._registrar = new Registrar(() => this._queueRegistrarRefresh(), () => this._stopRegistrar()); }
+            try { this._registrar = new Registrar(() => this._queueRegistrarRefresh(), () => this._persistentRegistrarEnabled() ? this._recoverRegistrar() : this._stopRegistrar()); }
             catch (error) { console.warn('[GlobalMenu] Conditional registrar unavailable: ' + error.message); }
         }
     }
