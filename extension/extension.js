@@ -118,6 +118,7 @@ export default class GlobalMenu extends Extension {
             this._settings.get_boolean('experimental-persistent-registrar');
     }
     _syncRegistrar() {
+        if (this._registrarRecovery) return;
         if (this._persistentRegistrarEnabled()) {
             if (!this._registrar) {
                 try {
@@ -141,8 +142,10 @@ export default class GlobalMenu extends Extension {
             this._stopRegistrar();
             return;
         }
-        if (!this._registrar)
-            this._registrar = new Registrar(null, () => this._stopRegistrar());
+        if (!this._registrar) {
+            try { this._registrar = new Registrar(() => this._queueRegistrarRefresh(), () => this._stopRegistrar()); }
+            catch (error) { console.warn('[GlobalMenu] Conditional registrar unavailable: ' + error.message); }
+        }
     }
     _recoverRegistrar() {
         this._stopRegistrar();
@@ -239,10 +242,8 @@ export default class GlobalMenu extends Extension {
         this._button.menu.addAction(_('Activities'), () => Main.overview.toggle());
         if (this._persistentRegistrarEnabled())
             this._button.menu.addAction(_('Disable persistent registrar'), () => {
-                this._settings.set_boolean('experimental-persistent-registrar', false);
                 this._stopRegistrar();
-                this._lastFocusedWindow = null;
-                this._refresh();
+                this._settings.set_boolean('experimental-persistent-registrar', false);
             });
         this._button.menu.addAction(_('Menu diagnostics'), () => {
             const d = this._menus?.diagnostic;
