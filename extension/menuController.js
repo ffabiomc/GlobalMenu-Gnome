@@ -599,7 +599,7 @@ export class MenuController {
                 const shortcut = unpack(props.shortcut);
                 const first = Array.isArray(shortcut) ? unpack(shortcut[0]) : null;
                 const accelerator = unpack(props.accel);
-                const hint = Array.isArray(first) ? first.map(unpack).join('+') :
+                const hint = Array.isArray(first) ? first.map(unpack).join('+').replace(/\bControl\+/g, 'Ctrl+') :
                     typeof accelerator === 'string' ? accelerator.replace(/<([^>]+)>/g, '$1+').replace(/\bPrimary\+/gi, 'Ctrl+') : '';
                 if (hint && hint.length <= 80) {
                     item.label.x_expand = true;
