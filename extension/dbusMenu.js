@@ -18,6 +18,9 @@ export class DBusMenu {
     constructor(name, path, window) {
         this.window = window;
         this.closed = false;
+        this.stableIds = true;
+        this.lazyMenus = true;
+        this.openRequests = new Map();
         this.name = name;
         this.path = path;
         this.bus = Gio.DBus.session;
@@ -55,7 +58,20 @@ export class DBusMenu {
         const [, root] = await call(this.bus, this.name, this.path,
             'com.canonical.dbusmenu', 'GetLayout',
             new GLib.Variant('(iias)', [0, 5, []]), this.cancel);
-        return root;
+        return this.normalize(root);
+    }
+    normalize(raw) {
+        const [id, props, children] = raw?.deepUnpack ? raw.deepUnpack() : raw;
+        const display = props['children-display'];
+        return [id, {...props, submenu: (display?.deepUnpack ? display.deepUnpack() : display) === 'submenu'}, children.map(child => this.normalize(child))];
+    }
+    async prepareSubmenu(id) {
+        if (this.closed || global.display.focus_window !== this.window || !Number.isInteger(id)) return;
+        if (this.openRequests.has(id)) return this.openRequests.get(id);
+        const task = call(this.bus, this.name, this.path, 'com.canonical.dbusmenu',
+            'AboutToShow', new GLib.Variant('(i)', [id]), this.cancel);
+        this.openRequests.set(id, task);
+        try { await task; } finally { this.openRequests.delete(id); }
     }
     async activate(id) {
         if (this.closed || global.display.focus_window !== this.window || !Number.isInteger(id)) return;
