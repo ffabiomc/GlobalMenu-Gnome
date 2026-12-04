@@ -160,3 +160,21 @@ msgstr "Utiliza um registrador de menus para toda a sessão. Desative se algum a
 
 msgid "Skipped providers"
 msgstr "Provedores ignorados"
+
+msgid "Persistent menu registrar (experimental)"
+msgstr "Registrador permanente de menus (experimental)"
+
+msgid "May hide native menus in other applications. Disable if menus become unavailable. Restart applications after enabling."
+msgstr "Pode ocultar menus nativos de outros aplicativos. Desative se os menus ficarem indisponíveis. Reinicie os aplicativos após ativar."
+
+msgid "Disable persistent registrar"
+msgstr "Desativar registrador permanente"
+
+msgid "Registered windows"
+msgstr "Janelas registradas"
+
+msgid "Menu registrar unavailable"
+msgstr "Registrador de menus indisponível"
+
+msgid "Persistent mode disabled. Restart affected applications if native menus do not return."
+msgstr "Modo permanente desativado. Reinicie os aplicativos afetados se os menus nativos não retornarem."
