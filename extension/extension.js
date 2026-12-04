@@ -72,7 +72,11 @@ export default class GlobalMenu extends Extension {
             // Do not advertise a registrar until native menu preservation is validated.
             this._registrar = null;
             this._registrarSignal = this._settings.connect('changed::experimental-native-hide', () => this._syncRegistrar());
-            this._persistentSignal = this._settings.connect('changed::experimental-persistent-registrar', () => this._syncRegistrar());
+            this._persistentSignal = this._settings.connect('changed::experimental-persistent-registrar', () => {
+                this._syncRegistrar();
+                this._lastFocusedWindow = null;
+                this._refresh();
+            });
             this._hideMenusSignal = this._settings.connect('changed::show-menus', () => this._syncRegistrar());
             this._settings.bind('show-system', this._system, 'visible', Gio.SettingsBindFlags.GET);
             this._settings.bind('show-app', this._button, 'visible', Gio.SettingsBindFlags.GET);
@@ -217,6 +221,13 @@ export default class GlobalMenu extends Extension {
         });
         this._button.menu.removeAll();
         this._button.menu.addAction(_('Activities'), () => Main.overview.toggle());
+        if (this._persistentRegistrarEnabled())
+            this._button.menu.addAction(_('Disable persistent registrar'), () => {
+                this._settings.set_boolean('experimental-persistent-registrar', false);
+                this._stopRegistrar();
+                this._lastFocusedWindow = null;
+                this._refresh();
+            });
         this._button.menu.addAction(_('Menu diagnostics'), () => {
             const d = this._menus?.diagnostic;
             const status = {idle: _('Idle'), discovering: _('Discovering menus'),
@@ -230,6 +241,8 @@ export default class GlobalMenu extends Extension {
                 _('Unsuccessful providers') + ': ' + (d?.attempts?.join(', ') || '—'),
                 _('Skipped providers') + ': ' + (d?.skipped?.join(', ') || '—'),
                 _('Registrar active') + ': ' + (this._registrar?.active ? _('Yes') : _('No')),
+                _('Persistent menu registrar (experimental)') + ': ' + (this._persistentRegistrarEnabled() ? _('Yes') : _('No')),
+                _('Registered windows') + ': ' + (this._registrar?.entries.size ?? 0),
             ].join('\n');
             St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, report);
             Main.notify(_('Menu diagnostics copied'), report);
