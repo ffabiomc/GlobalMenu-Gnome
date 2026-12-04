@@ -204,6 +204,7 @@ export class MenuController {
             await this.refresh(generation, initialRoot);
             if (generation === this.generation && this.client === client && this.diagnostic.status === 'selected')
                 for (const button of this.buttons) {
+                    if (!adoptedButtons?.includes(button)) continue;
                     Gio.Settings.unbind(button, 'visible');
                     (button.container ?? button).show();
                     this.settings.bind('show-menus', button, 'visible', Gio.SettingsBindFlags.GET);
@@ -352,7 +353,10 @@ export class MenuController {
             overflowProbe.destroy();
             const entries = (root[2] ?? []).map(unpack).filter(([, props, children]) =>
                 unpack(props.visible) !== false && label(props) && (children?.length || unpack(props.submenu) === true));
+            const measuredWidths = new Map();
             const widths = entries.map(([, props]) => {
+                const title = label(props);
+                if (measuredWidths.has(title)) return measuredWidths.get(title);
                 const probe = new PanelMenu.Button(0, label(props), false);
                 const probeLabel = new St.Label({text: label(props), style_class: 'globalmenu-menu-title', y_align: Clutter.ActorAlign.CENTER});
                 probe.add_style_class_name('globalmenu-panel-button');
@@ -361,6 +365,7 @@ export class MenuController {
                 leftBox?.add_child(probe.container);
                 const estimated = Math.ceil(probe.container.get_preferred_width(-1)[1]);
                 probe.destroy();
+                measuredWidths.set(title, estimated);
                 return estimated;
             });
             const limit = 24;
