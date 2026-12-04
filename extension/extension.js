@@ -72,6 +72,7 @@ export default class GlobalMenu extends Extension {
             // Do not advertise a registrar until native menu preservation is validated.
             this._registrar = null;
             this._registrarSignal = this._settings.connect('changed::experimental-native-hide', () => this._syncRegistrar());
+            this._persistentSignal = this._settings.connect('changed::experimental-persistent-registrar', () => this._syncRegistrar());
             this._hideMenusSignal = this._settings.connect('changed::show-menus', () => this._syncRegistrar());
             this._settings.bind('show-system', this._system, 'visible', Gio.SettingsBindFlags.GET);
             this._settings.bind('show-app', this._button, 'visible', Gio.SettingsBindFlags.GET);
@@ -95,6 +96,7 @@ export default class GlobalMenu extends Extension {
                     return GLib.SOURCE_REMOVE;
                 });
             });
+            this._syncRegistrar();
             this._refresh();
         } catch (error) {
             this.disable();
@@ -106,7 +108,19 @@ export default class GlobalMenu extends Extension {
         this._registrar = null;
         registrar?.destroy();
     }
+    _persistentRegistrarEnabled() {
+        return this._settings?.get_boolean('show-menus') &&
+            this._settings.get_boolean('experimental-persistent-registrar');
+    }
     _syncRegistrar() {
+        if (this._persistentRegistrarEnabled()) {
+            if (!this._registrar)
+                this._registrar = new Registrar(() => this._queueRegistrarRefresh(), () => {
+                    this._stopRegistrar();
+                    this._settings?.set_boolean('experimental-persistent-registrar', false);
+                });
+            return;
+        }
         const window = global.display.focus_window;
         const appId = window && Shell.WindowTracker.get_default().get_window_app(window)?.get_id();
         const client = this._menus?.client;
@@ -121,6 +135,19 @@ export default class GlobalMenu extends Extension {
         }
         if (!this._registrar)
             this._registrar = new Registrar(null, () => this._stopRegistrar());
+    }
+    _queueRegistrarRefresh() {
+        if (this._registrarRefresh || !this._persistentRegistrarEnabled()) return;
+        this._registrarRefresh = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 150, () => {
+            this._registrarRefresh = 0;
+            const window = global.display.focus_window;
+            if (this._persistentRegistrarEnabled() && window?.get_client_type() === Meta.WindowClientType.X11 &&
+                this._menus?.diagnostic.status === 'unsupported') {
+                this._lastFocusedWindow = null;
+                this._refresh();
+            }
+            return GLib.SOURCE_REMOVE;
+        });
     }
     _expandPanel() {
         const panel = Main.panel;
@@ -182,7 +209,7 @@ export default class GlobalMenu extends Extension {
         this._lastFocusedWindow = window;
         // Avoid toggling the session registrar between documents of the same process.
         // Discovery completion still releases it if the new menu is unusable.
-        if (!sameLibreOfficeProcess) this._stopRegistrar();
+        if (!sameLibreOfficeProcess && !this._persistentRegistrarEnabled()) this._stopRegistrar();
         const controller = this._menus;
         controller?.focus(window).then(() => {
             if (this._menus === controller && global.display.focus_window === window)
@@ -246,6 +273,10 @@ export default class GlobalMenu extends Extension {
         this._shortcutRegistered = false;
         if (this._providerSignal) this._settings.disconnect(this._providerSignal);
         this._providerSignal = 0;
+        if (this._registrarRefresh) GLib.source_remove(this._registrarRefresh);
+        this._registrarRefresh = 0;
+        if (this._persistentSignal) this._settings.disconnect(this._persistentSignal);
+        this._persistentSignal = 0;
         if (this._registrarSignal) this._settings.disconnect(this._registrarSignal);
         if (this._hideMenusSignal) this._settings.disconnect(this._hideMenusSignal);
         this._registrarSignal = this._hideMenusSignal = 0;
