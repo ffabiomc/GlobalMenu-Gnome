@@ -15,6 +15,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {DBusMenu} from './dbusMenu.js';
 import {GtkMenu} from './gtkMenu.js';
 import {AtspiMenu} from './atspiMenu.js';
+import {ViewCache} from './viewCache.js';
 
 const unpack = v => v?.deepUnpack ? v.deepUnpack() : v;
 const label = p => String(unpack(p.label) ?? '').replace(/__|_/g, s => s === '__' ? '_' : '');
@@ -32,7 +33,7 @@ export class MenuController {
         this.buttons = [];
         this.generation = 0;
         this.revision = 0;
-        this.gtkCache = new Map();
+        this.gtkCache = new ViewCache(8, (window, entry) => this.disposeEntry(window, entry));
         this.hud = new Hud(uuid);
         settings.bind('show-hud', this.hud.button, 'visible', Gio.SettingsBindFlags.GET);
     }
@@ -51,25 +52,24 @@ export class MenuController {
             client.suspend();
             const signal = window.connect('unmanaged', () => this.evictGtk(window));
             this.gtkCache.set(window, {client, signal});
-            while (this.gtkCache.size > 8) this.evictGtk(this.gtkCache.keys().next().value);
+
         } else this.client?.destroy();
-        if (!retainGtk) for (const window of this.gtkCache.keys()) this.evictGtk(window);
+        if (!retainGtk) this.gtkCache.clear();
         this.lastCacheable = false;
         this.pending = this.client = null;
         this.clearButtons();
     }
     evictGtk(window) {
-        const entry = this.gtkCache.get(window);
-        if (!entry) return;
-        this.gtkCache.delete(window);
-        window.disconnect(entry.signal);
+        this.gtkCache.evict(window);
+    }
+    disposeEntry(window, entry) {
+        try { window.disconnect(entry.signal); } catch (_) {}
         entry.client.destroy();
     }
     takeGtk(window) {
-        const entry = this.gtkCache.get(window);
+        const entry = this.gtkCache.take(window);
         if (!entry) return null;
-        this.gtkCache.delete(window);
-        window.disconnect(entry.signal);
+        try { window.disconnect(entry.signal); } catch (_) {}
         return entry.client;
     }
     clearButtons() {
