@@ -178,3 +178,18 @@ msgstr "Registrador de menus indisponível"
 
 msgid "Persistent mode disabled. Restart affected applications if native menus do not return."
 msgstr "Modo permanente desativado. Reinicie os aplicativos afetados se os menus nativos não retornarem."
+
+msgid "Try restarting the application with --ozone-platform=x11 after enabling the experimental persistent registrar. Export is not guaranteed."
+msgstr "Tente reiniciar o aplicativo com --ozone-platform=x11 após ativar o registrador permanente experimental. A exportação não é garantida."
+
+msgid "For testing, try QT_QPA_PLATFORM=xcb with the experimental persistent registrar. Export is not guaranteed."
+msgstr "Para testar, use QT_QPA_PLATFORM=xcb com o registrador permanente experimental. A exportação não é garantida."
+
+msgid "Custom-rendered menus require an export interface or actionable accessibility support."
+msgstr "Menus desenhados pelo aplicativo exigem uma interface de exportação ou suporte a ações de acessibilidade."
+
+msgid "Check whether the registrar was active before the application started."
+msgstr "Verifique se o registrador estava ativo antes de iniciar o aplicativo."
+
+msgid "No compatible menu export was detected. Keep the native menu."
+msgstr "Nenhuma exportação de menu compatível foi detectada. Mantenha o menu nativo."
