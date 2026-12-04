@@ -2,6 +2,7 @@
 import Gio from 'gi://Gio';
 import Meta from 'gi://Meta';
 import GLib from 'gi://GLib';
+import {normalizeMenu} from './dbusMenuModel.js';
 
 function call(bus, name, path, iface, method, params, cancellable) {
     return new Promise((resolve, reject) => {
@@ -57,13 +58,8 @@ export class DBusMenu {
     async layout() {
         const [, root] = await call(this.bus, this.name, this.path,
             'com.canonical.dbusmenu', 'GetLayout',
-            new GLib.Variant('(iias)', [0, 5, []]), this.cancel);
-        return this.normalize(root);
-    }
-    normalize(raw) {
-        const [id, props, children] = raw?.deepUnpack ? raw.deepUnpack() : raw;
-        const display = props['children-display'];
-        return [id, {...props, submenu: (display?.deepUnpack ? display.deepUnpack() : display) === 'submenu'}, children.map(child => this.normalize(child))];
+            new GLib.Variant('(iias)', [0, 12, []]), this.cancel);
+        return normalizeMenu(root);
     }
     async prepareSubmenu(id) {
         if (this.closed || global.display.focus_window !== this.window || !Number.isInteger(id)) return;
