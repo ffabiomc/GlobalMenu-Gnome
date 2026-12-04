@@ -2,6 +2,7 @@
 import Adw from 'gi://Adw';
 import Gio from 'gi://Gio';
 import Gtk from 'gi://Gtk';
+import {launcherStatus, enableLauncher, restoreLauncher} from './launcherManager.js';
 import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
 export default class GlobalMenuPreferences extends ExtensionPreferences {
@@ -63,5 +64,47 @@ export default class GlobalMenuPreferences extends ExtensionPreferences {
         group.add(persistent);
         page.add(group);
         window.add(page);
+        const apps = new Adw.PreferencesPage({title: _('Applications'), icon_name: 'application-x-executable-symbolic'});
+        const launchers = new Adw.PreferencesGroup({title: _('XWayland compatibility'), description: _('Optional per-user launcher changes. Save your work and fully restart the application after changing its launcher. You may need to log out and back in.')});
+        const vscode = new Adw.ActionRow({title: 'Visual Studio Code'});
+        const enable = new Gtk.Button({label: _('Enable XWayland'), valign: Gtk.Align.CENTER});
+        const restore = new Gtk.Button({label: _('Restore launcher'), valign: Gtk.Align.CENTER});
+        const status = new Adw.ActionRow({title: _('Launcher status')});
+        const refresh = () => {
+            enable.sensitive = false;
+            restore.sensitive = false;
+            try {
+                const state = launcherStatus();
+                enable.sensitive = state === 'available';
+                restore.sensitive = state === 'managed';
+                vscode.subtitle = ({
+                    available: _('Native RPM launcher available'),
+                    managed: _('XWayland launcher configured'),
+                    custom: _('Existing custom launcher preserved'),
+                    missing: _('Supported application not found'),
+                })[state];
+            } catch (error) {
+                vscode.subtitle = _('Cannot inspect launcher');
+                status.subtitle = String(error.message ?? error);
+            }
+        };
+        const change = operation => {
+            try {
+                operation();
+                status.subtitle = _('Launcher updated. Restart the application; keep the persistent registrar enabled for global menus.');
+            } catch (error) {
+                status.subtitle = String(error.message ?? error);
+            }
+            refresh();
+        };
+        enable.connect('clicked', () => change(enableLauncher));
+        restore.connect('clicked', () => change(restoreLauncher));
+        vscode.add_suffix(enable);
+        vscode.add_suffix(restore);
+        launchers.add(vscode);
+        launchers.add(status);
+        apps.add(launchers);
+        window.add(apps);
+        refresh();
     }
 }
