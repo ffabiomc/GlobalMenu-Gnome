@@ -33,12 +33,17 @@ export class MenuController {
         this.buttons = [];
         this.generation = 0;
         this.revision = 0;
+        this.revisionSeq = 0;
+        this.viewSeq = 0;
+        this.layoutEpoch = 0;
         this.gtkCache = new ViewCache(8, (window, entry) => this.disposeEntry(window, entry));
         this.hud = new Hud(uuid);
         settings.bind('show-hud', this.hud.button, 'visible', Gio.SettingsBindFlags.GET);
     }
     clear(retainGtk = false) {
         this.generation++;
+        const view = {buttons: this.buttons, topSignature: this.topSignature,
+            revision: this.revision, epoch: this.layoutEpoch, layout: this.layoutKey()};
         this.diagnostic = {status: 'idle', provider: null, attempts: []};
         this.signature = null;
         this.lastRoot = null;
@@ -51,7 +56,15 @@ export class MenuController {
             const window = client.window;
             client.suspend();
             const signal = window.connect('unmanaged', () => this.evictGtk(window));
-            this.gtkCache.set(window, {client, signal});
+            const keep = view.buttons.length && view.topSignature;
+            if (keep) {
+                for (const button of view.buttons) {
+                    button.menu.close(false);
+                    (button.container ?? button).hide();
+                }
+                this.buttons = [];
+            }
+            this.gtkCache.set(window, {client, signal, view: keep ? view : null});
 
         } else this.client?.destroy();
         if (!retainGtk) this.gtkCache.clear();
@@ -65,12 +78,27 @@ export class MenuController {
     disposeEntry(window, entry) {
         try { window.disconnect(entry.signal); } catch (_) {}
         entry.client.destroy();
+        this.disposeView(entry.view);
     }
     takeGtk(window) {
         const entry = this.gtkCache.take(window);
         if (!entry) return null;
         try { window.disconnect(entry.signal); } catch (_) {}
-        return entry.client;
+        return entry;
+    }
+    disposeView(view) {
+        for (const button of view?.buttons ?? []) button.destroy();
+    }
+    layoutKey() {
+        const left = Main.panel._leftBox;
+        const own = new Set([...this.buttons, ...this.gtkCache.values().flatMap(e => e.view?.buttons ?? [])].map(b => b.container ?? b));
+        const occupied = (left?.get_children() ?? []).filter(a => a.visible && !own.has(a))
+            .map(a => a.get_preferred_width(-1)[1]);
+        return JSON.stringify([Main.panel.get_width(), Main.layoutManager.primaryMonitor?.width,
+            Main.panel._rightBox?.get_preferred_width(-1)[1], !!this.clockRight,
+            this.appButton?.get_preferred_width(-1)[1], occupied,
+            St.ThemeContext.get_for_stage(global.stage).scale_factor,
+            this.settings.get_boolean('show-menus')]);
     }
     clearButtons() {
         for (const button of this.buttons) button.destroy();
@@ -83,6 +111,7 @@ export class MenuController {
         const generation = this.generation;
         this.pending = new Gio.Cancellable();
         let client = null;
+        let cachedView = null;
         try {
             let initialRoot = null;
             let selectedProvider = null;
@@ -101,19 +130,24 @@ export class MenuController {
                     continue;
                 }
                 try {
-                    const cached = provider === 'gtk' ? this.takeGtk(window) : null;
+                    const entry = provider === 'gtk' ? this.takeGtk(window) : null;
+                    const cached = entry?.client ?? null;
+                    cachedView = entry?.view ?? null;
                     cacheHit = !!cached;
                     client = provider === 'gtk' ? (cached ?? await GtkMenu.forWindow(window, pending, appId)) :
                         provider === 'dbusmenu' ? await DBusMenu.forWindow(window, pending) :
                         await AtspiMenu.forWindow(window, pending);
                     if (generation !== this.generation || pending.is_cancelled()) {
                         client?.destroy();
+                        this.disposeView(cachedView);
                         return;
                     }
                     if (client) {
                         // A warm GTK provider already has subscribed menu models.
                         initialRoot = await (cached ? client.layout() : client.initialLayout ? client.initialLayout(pending) : client.layout());
                         if (cached && (!initialRoot?.[2]?.some(item => item[2]?.length) || !client.commands.size)) {
+                            this.disposeView(cachedView);
+                            cachedView = null;
                             client.destroy();
                             client = await GtkMenu.forWindow(window, pending, appId);
                             cacheHit = false;
@@ -121,6 +155,7 @@ export class MenuController {
                         }
                         if (generation !== this.generation || pending.is_cancelled()) {
                             client?.destroy();
+                            this.disposeView(cachedView);
                             return;
                         }
                         if (client && (initialRoot?.[2] ?? []).some(raw => {
@@ -132,10 +167,12 @@ export class MenuController {
                 if (generation === this.generation && !pending.is_cancelled()) this.diagnostic.attempts.push(provider);
                 console.log(`[GlobalMenu] Provider ${provider}: no usable menu for ${appId ?? 'unknown'}`);
                 client?.destroy();
+                this.disposeView(cachedView);
+                cachedView = null;
                 client = null;
                 initialRoot = null;
             }
-            if (generation !== this.generation || pending.is_cancelled() || global.display.focus_window !== window) { client?.destroy(); return; }
+            if (generation !== this.generation || pending.is_cancelled() || global.display.focus_window !== window) { client?.destroy(); this.disposeView(cachedView); return; }
             if (!client) {
                 this.diagnostic.status = 'unsupported';
                 console.log('[GlobalMenu] No compatible menu provider');
@@ -153,12 +190,21 @@ export class MenuController {
                 this.onRefreshComplete?.();
                 if (global.display.focus_window === window) this.focus(window);
             });
+            if (cachedView && cachedView.epoch === this.layoutEpoch && cachedView.layout === this.layoutKey()) {
+                this.buttons = cachedView.buttons;
+                this.topSignature = cachedView.topSignature;
+                this.revision = cachedView.revision;
+            } else this.disposeView(cachedView);
+            cachedView = null;
             await this.refresh(generation, initialRoot);
+            if (generation === this.generation && this.client === client && this.diagnostic.status === 'selected')
+                for (const button of this.buttons) (button.container ?? button).visible = this.settings.get_boolean('show-menus');
             if (generation === this.generation && this.client === client) {
                 const elapsed = Math.round((GLib.get_monotonic_time() - started) / 1000);
                 console.log(`[GlobalMenu] Focus menu latency: ${elapsed} ms; provider=${selectedProvider}; cache=${cacheHit ? 'hit' : 'miss'}`);
             }
         } catch (error) {
+            this.disposeView(cachedView);
             if (generation === this.generation) {
                 if (this.client === client && client) {
                     this.client = null;
@@ -175,6 +221,7 @@ export class MenuController {
         }
     }
     invalidateLayout() {
+        this.layoutEpoch++;
         this.signature = null;
         this.topSignature = null;
         if (this.client) this.scheduleRefresh(this.generation, 100);
@@ -217,7 +264,7 @@ export class MenuController {
         if (!client || generation !== this.generation) return;
         const request = (this.refreshRequest ?? 0) + 1;
         this.refreshRequest = request;
-        const revision = this.revision + 1;
+        const revision = ++this.revisionSeq;
         try {
             const root = initialRoot ?? await client.layout();
             if (generation !== this.generation || client !== this.client || request !== this.refreshRequest) return;
@@ -239,6 +286,7 @@ export class MenuController {
             this.topSignature = topSignature;
             this.signature = signature;
             this.revision = revision;
+            const viewId = ++this.viewSeq;
             const opened = this.buttons.find(button => button.menu.isOpen);
             const openKey = opened?.globalMenuKey;
             const expanded = new Set();
@@ -307,7 +355,7 @@ export class MenuController {
                         overflow.globalMenuKey = 'overflow';
                         this.constrainMenu(overflow.menu);
                         overflow.add_child(new St.Icon({icon_name: 'view-more-symbolic', style_class: 'system-status-icon'}));
-                        Main.panel.addToStatusArea(this.uuid + '-overflow', overflow, 2 + count, 'left');
+                        Main.panel.addToStatusArea(`${this.uuid}-v${viewId}-overflow`, overflow, 2 + count, 'left');
                         this.settings.bind('show-menus', overflow, 'visible', Gio.SettingsBindFlags.GET);
                     }
                     const submenu = new PopupMenu.PopupSubMenuMenuItem(label(props));
@@ -337,7 +385,7 @@ export class MenuController {
                 button.add_child(titleActor);
                 button.reactive = unpack(props.enabled) !== false;
                 this.populate(button.menu, children ?? [], client, budget, 0, revision, [label(props)]);
-                Main.panel.addToStatusArea(this.uuid + '-menu-' + count, button, 2 + count, 'left');
+                Main.panel.addToStatusArea(`${this.uuid}-v${viewId}-menu-${count}`, button, 2 + count, 'left');
                 button.menu.connect('open-state-changed', (_, open) => {
                     if (this.rebuildingMenus || this.restoringMenu || client !== this.client || revision !== this.revision) return;
                     if (client.stableIds) client.setSubmenuOpen?.(id, open);
