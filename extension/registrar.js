@@ -13,11 +13,13 @@ export class Registrar {
         this.changed = changed;
         this.active = false;
         this.object = Gio.DBusExportedObject.wrapJSObject(XML, this);
+        // Export before announcing the well-known name so early clients can register.
+        this.object.export(this.bus, PATH);
+        this.exported = true;
         this.owner = Gio.bus_own_name_on_connection(this.bus, NAME, Gio.BusNameOwnerFlags.DO_NOT_QUEUE,
             () => {
                 if (this.destroyed) return;
                 try {
-                    this.object.export(this.bus, PATH);
                     this.active = true;
                     console.log('[GlobalMenu] AppMenu registrar acquired');
                 } catch (error) {
@@ -26,7 +28,7 @@ export class Registrar {
                     this.destroy();
                 }
             }, () => {
-                if (this.active) this.object.unexport();
+                if (this.exported) { this.object.unexport(); this.exported = false; }
                 this.active = false;
                 this.entries.clear();
                 if (!this.destroyed) this.failed?.();
@@ -75,7 +77,7 @@ export class Registrar {
         this.failed = null;
         Gio.bus_unown_name(this.owner);
         this.bus.signal_unsubscribe(this.signal);
-        if (this.active) this.object.unexport();
+        if (this.exported) { this.object.unexport(); this.exported = false; }
         this.active = false;
         this.entries.clear();
     }
