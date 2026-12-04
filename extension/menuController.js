@@ -42,8 +42,8 @@ export class MenuController {
     }
     clear(retainGtk = false) {
         this.generation++;
-        const view = {buttons: this.buttons, topSignature: this.topSignature,
-            revision: this.revision, epoch: this.layoutEpoch, layout: this.layoutKey()};
+        const view = retainGtk && this.lastCacheable ? {buttons: this.buttons, topSignature: this.topSignature,
+            revision: this.revision, epoch: this.layoutEpoch, layout: this.layoutKey()} : null;
         this.diagnostic = {status: 'idle', provider: null, attempts: []};
         this.signature = null;
         this.lastRoot = null;
@@ -56,10 +56,12 @@ export class MenuController {
             const window = client.window;
             client.suspend();
             const signal = window.connect('unmanaged', () => this.evictGtk(window));
-            const keep = view.buttons.length && view.topSignature;
+            const keep = view?.buttons.length && view.topSignature;
             if (keep) {
                 for (const button of view.buttons) {
                     button.menu.close(false);
+                    Gio.Settings.unbind(button, 'visible');
+                    button.hide();
                     (button.container ?? button).hide();
                 }
                 this.buttons = [];
@@ -198,13 +200,18 @@ export class MenuController {
             cachedView = null;
             await this.refresh(generation, initialRoot);
             if (generation === this.generation && this.client === client && this.diagnostic.status === 'selected')
-                for (const button of this.buttons) (button.container ?? button).visible = this.settings.get_boolean('show-menus');
+                for (const button of this.buttons) {
+                    Gio.Settings.unbind(button, 'visible');
+                    (button.container ?? button).show();
+                    this.settings.bind('show-menus', button, 'visible', Gio.SettingsBindFlags.GET);
+                }
             if (generation === this.generation && this.client === client) {
                 const elapsed = Math.round((GLib.get_monotonic_time() - started) / 1000);
                 console.log(`[GlobalMenu] Focus menu latency: ${elapsed} ms; provider=${selectedProvider}; cache=${cacheHit ? 'hit' : 'miss'}`);
             }
         } catch (error) {
             this.disposeView(cachedView);
+            if (generation !== this.generation && client !== this.client) client?.destroy();
             if (generation === this.generation) {
                 if (this.client === client && client) {
                     this.client = null;
@@ -222,6 +229,10 @@ export class MenuController {
     }
     invalidateLayout() {
         this.layoutEpoch++;
+        for (const entry of this.gtkCache.values()) {
+            this.disposeView(entry.view);
+            entry.view = null;
+        }
         this.signature = null;
         this.topSignature = null;
         if (this.client) this.scheduleRefresh(this.generation, 100);
