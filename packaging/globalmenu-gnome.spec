@@ -1,5 +1,5 @@
 Name:           globalmenu-gnome
-Version:        0.1.19
+Version:        0.1.20
 Release:        1%{?dist}
 Summary:        Experimental global application menu for GNOME Shell
 License:        GPL-3.0-or-later
@@ -10,6 +10,7 @@ BuildRequires:  gettext
 BuildRequires:  glib2
 Requires:       gnome-shell >= 51
 Requires:       gnome-shell < 52
+Requires:       libdbusmenu
 
 %description
 Experimental macOS-inspired application menus and command search for GNOME Shell.
