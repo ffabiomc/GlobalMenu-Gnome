@@ -162,7 +162,7 @@ export class MenuController {
                         }
                         if (client && (initialRoot?.[2] ?? []).some(raw => {
                             const [, props, children] = unpack(raw);
-                            return unpack(props.visible) !== false && label(props) && children?.length;
+                            return unpack(props.visible) !== false && label(props) && (children?.length || (client.lazyMenus && unpack(props.submenu) === true));
                         })) { selectedProvider = provider; break; }
                     }
                 } catch (error) { console.log(`[GlobalMenu] Provider failed: ${provider}: ${error.message}`); }
@@ -252,7 +252,16 @@ export class MenuController {
             ? GLib.idle_add(GLib.PRIORITY_DEFAULT, refresh)
             : GLib.timeout_add(GLib.PRIORITY_DEFAULT, delay, refresh);
     }
+    async prepareMenu(client, revision, id) {
+        if (!client.lazyMenus || client !== this.client || revision !== this.revision || this.rebuildingMenus || this.restoringMenu) return;
+        const generation = this.generation;
+        try { await client.prepareSubmenu(id); }
+        catch (error) { console.log(`[GlobalMenu] AboutToShow failed: ${error.message}`); }
+        if (generation === this.generation && client === this.client && revision === this.revision)
+            this.scheduleRefresh(generation, 0);
+    }
     refreshGtkState(client, revision) {
+        if (client.lazyMenus) return;
         if (!client.stableIds || client !== this.client || revision !== this.revision) return;
         if (this.refreshSource) {
             GLib.source_remove(this.refreshSource);
@@ -377,10 +386,19 @@ export class MenuController {
                     submenu.globalMenuPath = JSON.stringify([label(props)]);
                     submenu.globalId = id;
                     this.populate(submenu.menu, children ?? [], client, budget, 0, revision, [label(props)]);
+                    if (!children?.length && client.lazyMenus) {
+                        const waiting = new PopupMenu.PopupMenuItem('…');
+                        waiting.globalWaiting = true;
+                        waiting.setSensitive(false);
+                        submenu.menu.addMenuItem(waiting);
+                    }
                     submenu.menu.connect('open-state-changed', (_, open) => {
                         if (!this.rebuildingMenus && !this.restoringMenu && client === this.client && revision === this.revision)
                             client.setSubmenuOpen?.(id, open);
-                        if (open && !this.rebuildingMenus && !this.restoringMenu) this.refreshGtkState(client, revision);
+                        if (open && !this.rebuildingMenus && !this.restoringMenu) {
+                        this.prepareMenu(client, revision, id);
+                        this.refreshGtkState(client, revision);
+                    }
                     });
                     submenu.setSensitive(unpack(props.enabled) !== false);
                     overflow.menu.addMenuItem(submenu);
@@ -400,11 +418,20 @@ export class MenuController {
                 button.add_child(titleActor);
                 button.reactive = unpack(props.enabled) !== false;
                 this.populate(button.menu, children ?? [], client, budget, 0, revision, [label(props)]);
+                if (!children?.length && client.lazyMenus) {
+                    const waiting = new PopupMenu.PopupMenuItem('…');
+                    waiting.globalWaiting = true;
+                    waiting.setSensitive(false);
+                    button.menu.addMenuItem(waiting);
+                }
                 Main.panel.addToStatusArea(`${this.uuid}-v${viewId}-menu-${count}`, button, 2 + count, 'left');
                 button.menu.connect('open-state-changed', (_, open) => {
                     if (this.rebuildingMenus || this.restoringMenu || client !== this.client || revision !== this.revision) return;
                     if (client.stableIds) client.setSubmenuOpen?.(id, open);
-                    if (open) this.refreshGtkState(client, revision);
+                    if (open) {
+                        this.prepareMenu(client, revision, id);
+                        this.refreshGtkState(client, revision);
+                    }
                     else if (client === this.client && this.diagnostic?.provider === 'atspi')
                         this.scheduleRefresh(this.generation, 100);
                 });
@@ -548,7 +575,10 @@ export class MenuController {
                 item.menu.connect('open-state-changed', (_, open) => {
                     if (!this.rebuildingMenus && !this.restoringMenu && client === this.client && revision === this.revision)
                         client.setSubmenuOpen?.(id, open);
-                    if (open && !this.rebuildingMenus && !this.restoringMenu) this.refreshGtkState(client, revision);
+                    if (open && !this.rebuildingMenus && !this.restoringMenu) {
+                        this.prepareMenu(client, revision, id);
+                        this.refreshGtkState(client, revision);
+                    }
                 });
                 if (!nested?.length) {
                     const waiting = new PopupMenu.PopupMenuItem('…');
