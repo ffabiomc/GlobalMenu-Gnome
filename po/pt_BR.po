@@ -193,3 +193,39 @@ msgstr "Verifique se o registrador estava ativo antes de iniciar o aplicativo."
 
 msgid "No compatible menu export was detected. Keep the native menu."
 msgstr "Nenhuma exportação de menu compatível foi detectada. Mantenha o menu nativo."
+
+msgid "Applications"
+msgstr "Aplicativos"
+
+msgid "XWayland compatibility"
+msgstr "Compatibilidade XWayland"
+
+msgid "Optional per-user launcher changes. Save your work and fully restart the application after changing its launcher. You may need to log out and back in."
+msgstr "Alterações opcionais nos atalhos do usuário. Salve seu trabalho e reinicie completamente o aplicativo após alterar o atalho. Pode ser necessário sair da sessão e entrar novamente."
+
+msgid "Enable XWayland"
+msgstr "Ativar XWayland"
+
+msgid "Restore launcher"
+msgstr "Restaurar atalho"
+
+msgid "Launcher status"
+msgstr "Estado do atalho"
+
+msgid "Native RPM launcher available"
+msgstr "Atalho do RPM disponível"
+
+msgid "XWayland launcher configured"
+msgstr "Atalho XWayland configurado"
+
+msgid "Existing custom launcher preserved"
+msgstr "Atalho personalizado existente preservado"
+
+msgid "Supported application not found"
+msgstr "Aplicativo compatível não encontrado"
+
+msgid "Cannot inspect launcher"
+msgstr "Não foi possível verificar o atalho"
+
+msgid "Launcher updated. Restart the application; keep the persistent registrar enabled for global menus."
+msgstr "Atalho atualizado. Reinicie o aplicativo e mantenha o registrador permanente ativado para os menus globais."
