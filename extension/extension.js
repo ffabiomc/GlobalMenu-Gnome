@@ -124,7 +124,7 @@ export default class GlobalMenu extends Extension {
             const diagnostic = this._menus?.diagnostic;
             const match = window?.get_client_type() === Meta.WindowClientType.X11 && /^0x([0-9a-f]+)(?:\s|$)/i.exec(window.get_description());
             const xid = match ? Number.parseInt(match[1], 16) : 0;
-            if (xid && this._registrar?.entries.has(xid) && diagnostic?.status === 'failed') {
+            if (xid && this._registrar?.entries.has(xid) && ['failed', 'unsupported'].includes(diagnostic?.status)) {
                 this._recoverRegistrar();
                 return;
             }
