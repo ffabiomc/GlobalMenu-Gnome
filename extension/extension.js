@@ -14,6 +14,7 @@ import * as SystemActions from 'resource:///org/gnome/shell/misc/systemActions.j
 
 import {MenuController} from './menuController.js';
 import {Registrar} from './registrar.js';
+import {diagnosticHint} from './diagnosticPolicy.js';
 
 export default class GlobalMenu extends Extension {
     enable() {
@@ -247,6 +248,16 @@ export default class GlobalMenu extends Extension {
             const d = this._menus?.diagnostic;
             const status = {idle: _('Idle'), discovering: _('Discovering menus'),
                 unsupported: _('No compatible menu'), selected: _('Provider selected'), failed: _('Menu refresh failed')};
+            const protocol = d?.clientType === Meta.WindowClientType.WAYLAND ? 'wayland' :
+                d?.clientType === Meta.WindowClientType.X11 ? 'x11' : 'unknown';
+            const hints = {
+                'electron-xwayland': _('Try restarting the application with --ozone-platform=x11 after enabling the experimental persistent registrar. Export is not guaranteed.'),
+                'qt-xwayland': _('For testing, try QT_QPA_PLATFORM=xcb with the experimental persistent registrar. Export is not guaranteed.'),
+                'custom-menu': _('Custom-rendered menus require an export interface or actionable accessibility support.'),
+                'check-registrar': _('Check whether the registrar was active before the application started.'),
+                'no-export': _('No compatible menu export was detected. Keep the native menu.'),
+            };
+            const hint = hints[diagnosticHint(d?.appId, protocol, d?.status)];
             const report = [
                 _('Application') + ': ' + (d?.appId ?? '—'),
                 _('Window protocol') + ': ' + (d?.clientType === Meta.WindowClientType.WAYLAND ? 'Wayland' :
@@ -258,6 +269,7 @@ export default class GlobalMenu extends Extension {
                 _('Registrar active') + ': ' + (this._registrar?.active ? _('Yes') : _('No')),
                 _('Persistent menu registrar (experimental)') + ': ' + (this._persistentRegistrarEnabled() ? _('Yes') : _('No')),
                 _('Registered windows') + ': ' + (this._registrar?.entries.size ?? 0),
+                ...(hint ? [hint] : []),
             ].join('\n');
             St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, report);
             Main.notify(_('Menu diagnostics copied'), report);
