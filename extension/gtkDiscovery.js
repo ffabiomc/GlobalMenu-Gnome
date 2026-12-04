@@ -19,6 +19,22 @@ async function inspect(name, path, cancel) {
 export async function discoverLibreOffice(window, cancel) {
     const pid = window.get_pid();
     if (!Number.isInteger(pid) || pid <= 0 || cancel.is_cancelled()) return null;
+    // Prefer authoritative window metadata over a session-wide scan.
+    const directName = window.get_gtk_unique_bus_name?.();
+    const directPath = window.get_gtk_menubar_object_path?.();
+    if (directName?.startsWith(':') && /^\/org\/libreoffice\/window\/\d+\/menus\/menubar$/.test(directPath ?? '')) {
+        const base = directPath.slice(0, -'/menus/menubar'.length);
+        try {
+            const [ownerPid] = await daemon('GetConnectionUnixProcessID', new GLib.Variant('(s)', [directName]), cancel);
+            if (ownerPid === pid) {
+                const [actions, menus] = await Promise.all([inspect(directName, base, cancel), inspect(directName, directPath, cancel)]);
+                if (!cancel.is_cancelled() && global.display.focus_window === window &&
+                    actions.lookup_interface('org.gtk.Actions') && menus.lookup_interface('org.gtk.Menus'))
+                    return {name: directName, path: directPath, base};
+            }
+        } catch (_) {}
+    }
+    if (cancel.is_cancelled() || global.display.focus_window !== window) return null;
     const [names] = await daemon('ListNames', null, cancel);
     const unique = names.filter(n => n.startsWith(':'));
     if (unique.length > 256) return null;
