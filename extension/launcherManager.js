@@ -26,11 +26,20 @@ export function enableLauncher() {
     GLib.mkdir_with_parents(directory, 0o700);
     const content = marker + configureVSCodeLauncher(read(Gio.File.new_for_path(original)));
     // Exclusive creation: never overwrite a user launcher.
-    const stream = target.create(Gio.FileCreateFlags.NONE, null);
+    // Write a private temporary file, then move without OVERWRITE.
+    // A concurrent custom launcher must never be replaced.
+    const temporary = Gio.File.new_for_path(GLib.build_filenamev([directory, '.globalmenu-' + GLib.uuid_string_random()]));
     try {
-        stream.write_all(new TextEncoder().encode(content), null);
+        const stream = temporary.create(Gio.FileCreateFlags.PRIVATE, null);
+        try {
+            stream.write_all(new TextEncoder().encode(content), null);
+        } finally {
+            stream.close(null);
+        }
+        temporary.move(target, Gio.FileCopyFlags.NONE, null, null);
     } finally {
-        stream.close(null);
+        if (temporary.query_exists(null))
+            temporary.delete(null);
     }
 }
 
