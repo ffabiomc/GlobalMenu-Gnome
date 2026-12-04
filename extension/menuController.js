@@ -113,13 +113,17 @@ export class MenuController {
                     if (client) {
                         // A warm GTK provider already has subscribed menu models.
                         initialRoot = await (cached ? client.layout() : client.initialLayout ? client.initialLayout(pending) : client.layout());
-                        if (cached && (!initialRoot?.[2]?.some(item => item[2]?.length) || !client.commands.size))
-                            initialRoot = await client.initialLayout(pending);
-                        if (generation !== this.generation || pending.is_cancelled()) {
+                        if (cached && (!initialRoot?.[2]?.some(item => item[2]?.length) || !client.commands.size)) {
                             client.destroy();
+                            client = await GtkMenu.forWindow(window, pending, appId);
+                            cacheHit = false;
+                            initialRoot = client ? await client.initialLayout(pending) : null;
+                        }
+                        if (generation !== this.generation || pending.is_cancelled()) {
+                            client?.destroy();
                             return;
                         }
-                        if ((initialRoot?.[2] ?? []).some(raw => {
+                        if (client && (initialRoot?.[2] ?? []).some(raw => {
                             const [, props, children] = unpack(raw);
                             return unpack(props.visible) !== false && label(props) && children?.length;
                         })) { selectedProvider = provider; break; }
